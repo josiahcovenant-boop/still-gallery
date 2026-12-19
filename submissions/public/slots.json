@@ -1,0 +1,202 @@
+[
+ {
+  "slot": 0,
+  "label": "No. 01 · Main gallery, entrance wall",
+  "defaultTitle": "Threshold, Late Afternoon"
+ },
+ {
+  "slot": 1,
+  "label": "No. 02 · Main gallery, back wall",
+  "defaultTitle": "Ember Horizon"
+ },
+ {
+  "slot": 2,
+  "label": "No. 03 · Main gallery, back wall",
+  "defaultTitle": "Low Water, Morning"
+ },
+ {
+  "slot": 3,
+  "label": "No. 04 · Main gallery, back wall",
+  "defaultTitle": "The Tower at the Bend"
+ },
+ {
+  "slot": 4,
+  "label": "No. 05 · Main gallery, entrance wall",
+  "defaultTitle": "Tidewater Hours"
+ },
+ {
+  "slot": 5,
+  "label": "No. 06 · Main gallery, left wall",
+  "defaultTitle": "Harvest Light, Late September"
+ },
+ {
+  "slot": 6,
+  "label": "No. 07 · Main gallery, left wall",
+  "defaultTitle": "Evening Under the Poplars"
+ },
+ {
+  "slot": 7,
+  "label": "No. 08 · Main gallery, left wall",
+  "defaultTitle": "Loom Study No. 7"
+ },
+ {
+  "slot": 8,
+  "label": "No. 09 · Main gallery, left wall",
+  "defaultTitle": "River Road, Pale Sky"
+ },
+ {
+  "slot": 9,
+  "label": "No. 10 · Main gallery, right wall",
+  "defaultTitle": "Wheat and Weather"
+ },
+ {
+  "slot": 10,
+  "label": "No. 11 · Main gallery, right wall",
+  "defaultTitle": "Threshold Study (Dusk)"
+ },
+ {
+  "slot": 12,
+  "label": "No. 13 · Main gallery, right wall",
+  "defaultTitle": "Poplars in Haze"
+ },
+ {
+  "slot": 13,
+  "label": "No. 14 · Left side alcove",
+  "defaultTitle": "Slate, Rain Coming"
+ },
+ {
+  "slot": 14,
+  "label": "No. 15 · Left side alcove",
+  "defaultTitle": "Dark Water, Green Bank"
+ },
+ {
+  "slot": 15,
+  "label": "No. 16 · Right side alcove",
+  "defaultTitle": "Tower, Second Morning"
+ },
+ {
+  "slot": 16,
+  "label": "No. 17 · Right side alcove",
+  "defaultTitle": "Ember Horizon II"
+ },
+ {
+  "slot": 17,
+  "label": "No. 18 · Hidden sculpture room, north wall",
+  "defaultTitle": "Threshold, Late Afternoon"
+ },
+ {
+  "slot": 19,
+  "label": "No. 20 · Hidden sculpture room, north wall",
+  "defaultTitle": "Low Water, Morning"
+ },
+ {
+  "slot": 20,
+  "label": "No. 21 · Hidden sculpture room, south wall",
+  "defaultTitle": "The Tower at the Bend"
+ },
+ {
+  "slot": 21,
+  "label": "No. 22 · Hidden sculpture room, south wall",
+  "defaultTitle": "Tidewater Hours"
+ },
+ {
+  "slot": 22,
+  "label": "No. 23 · Hidden sculpture room, south wall",
+  "defaultTitle": "Harvest Light, Late September"
+ },
+ {
+  "slot": 23,
+  "label": "No. 24 · Hidden sculpture room, east wall",
+  "defaultTitle": "Evening Under the Poplars"
+ },
+ {
+  "slot": 24,
+  "label": "No. 25 · Hidden sculpture room, east wall",
+  "defaultTitle": "Loom Study No. 7"
+ },
+ {
+  "slot": 25,
+  "label": "No. 26 · Hidden sculpture room, east wall",
+  "defaultTitle": "River Road, Pale Sky"
+ },
+ {
+  "slot": 26,
+  "label": "No. 27 · Hidden sculpture room, west wall",
+  "defaultTitle": "Wheat and Weather"
+ },
+ {
+  "slot": 27,
+  "label": "No. 28 · Hidden sculpture room, west wall",
+  "defaultTitle": "Threshold Study (Dusk)"
+ },
+ {
+  "slot": 128,
+  "label": "Wing · Gallery B, painting 1",
+  "defaultTitle": "The Long Bend"
+ },
+ {
+  "slot": 129,
+  "label": "Wing · Gallery B, painting 2",
+  "defaultTitle": "Poplars in Haze"
+ },
+ {
+  "slot": 130,
+  "label": "Wing · Gallery B, painting 3",
+  "defaultTitle": "Slate, Rain Coming"
+ },
+ {
+  "slot": 131,
+  "label": "Wing · Feature Gallery, painting 1",
+  "defaultTitle": "Dark Water, Green Bank"
+ },
+ {
+  "slot": 132,
+  "label": "Wing · Feature Gallery, painting 2",
+  "defaultTitle": "Tower, Second Morning"
+ },
+ {
+  "slot": 133,
+  "label": "Wing · Feature Gallery, painting 3",
+  "defaultTitle": "Ember Horizon II"
+ },
+ {
+  "slot": 134,
+  "label": "Wing · Gallery C, painting 1",
+  "defaultTitle": "Threshold, Late Afternoon"
+ },
+ {
+  "slot": 135,
+  "label": "Wing · Gallery C, painting 2",
+  "defaultTitle": "Ember Horizon"
+ },
+ {
+  "slot": 136,
+  "label": "Wing · Gallery C, painting 3",
+  "defaultTitle": "Low Water, Morning"
+ },
+ {
+  "slot": 137,
+  "label": "Wing · Gallery A, painting 1",
+  "defaultTitle": "The Tower at the Bend"
+ },
+ {
+  "slot": 138,
+  "label": "Wing · Gallery A, painting 2",
+  "defaultTitle": "Tidewater Hours"
+ },
+ {
+  "slot": 140,
+  "label": "Wing · Gallery D, painting 1",
+  "defaultTitle": "Evening Under the Poplars"
+ },
+ {
+  "slot": 141,
+  "label": "Wing · Gallery D, painting 2",
+  "defaultTitle": "Loom Study No. 7"
+ },
+ {
+  "slot": 146,
+  "label": "Wing · Gallery C, entry wall",
+  "defaultTitle": "Poplars in Haze"
+ }
+]

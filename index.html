@@ -191,6 +191,9 @@ hr.gold{border:0;height:1px;margin:20px 0 6px;background:linear-gradient(90deg,v
 var CONFIG = { name:'Still', subtitle:'Surfaces that hold light', roomLabel:'Room One', roomTitle:'Surfaces That Hold Light',
   priceLabel:'Sample price',
   credits:'Artworks: one sample image plus placeholder canvases drawn for this demo. Artists, biographies and prices are invented sample data. Room: real-time 3D geometry built with three.js (MIT).' };
+/* Artist uploads. Put the address of your submissions app here, with no slash at the end, for example
+   'https://still-submissions.yourname.repl.co'. Leave it empty and the gallery shows only the paintings built in below. */
+var WORKS_API = '';
 var ARTISTS = {
   ilse:{artist:'Ilse Varga-Morrow',born:'b. 1984, Pécs',quote:'I wanted a door you could only stand in front of.',bio:'Fictional demo artist Ilse Varga-Morrow explores remembered architecture through layered wax, mineral pigment and scraped surfaces. This biography is sample data.'},
   tomas:{artist:'Tomás Achterberg',born:'b. 1979, Rotterdam',quote:'Every horizon is where two temperatures meet.',bio:'Fictional demo artist Tomás Achterberg paints at the edge of heat and dusk, building deep reds over burnished metal leaf. This biography is sample data.'},
@@ -1007,7 +1010,12 @@ function buildWing(plaster,ceiling){
     frame.position.set(p[0],1.73,p[1]);frame.rotation.y=angle;wingGroup.add(frame);
     var pm=new THREE.Mesh(new THREE.PlaneGeometry(1.45,1.12),new THREE.MeshBasicMaterial({map:tex,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}));pm.position.z=.032;frame.add(pm);
     var key=100+i,base=WORK_TEXT[i%WORK_TEXT.length]||{};pm.userData.idx=key;paintMeshes.push(pm);
-    exhibitArt[key]={idx:key,slot:{},text:Object.assign({},DEFAULT_TEXT,base,{title:base.title||('Gallery work '+(i+1))}),src:placeholderCanvas(i,1.3),group:frame,isPlaceholder:true};
+    exhibitArt[key]={idx:key,slot:{},text:Object.assign({},DEFAULT_TEXT,base,{title:base.title||('Gallery work '+(i+1))}),src:placeholderCanvas(i,1.3),group:frame,mesh:pm,isPlaceholder:true};
+    /* name plate beside the frame, same look as the main rooms */
+    var art=exhibitArt[key],pfw=clamp(.09+1.45*.035,.1,.16);
+    art.placardTex=placardTex(art.text,key);
+    var plate=new THREE.Mesh(new THREE.PlaneGeometry(.24,.12),new THREE.MeshBasicMaterial({map:art.placardTex,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
+    plate.position.set(1.45/2+pfw+.17,-.45,.01);frame.add(plate);art.placard=plate;
   }
   function bench(u,v,w){
     block(u,v,w,.12,.55,.43,walnut,true);
@@ -1062,6 +1070,49 @@ function buildWing(plaster,ceiling){
 }
 
 function loadUrl(u){return new Promise(function(res,rej){var im=new Image();im.onload=function(){res(im)};im.onerror=rej;im.src=u})}
+/* ---------- Works sent in by artists ----------
+   Each approved upload names the painting it replaces. A painting with no upload keeps the default image and text. */
+var REMOTE_FIELDS=['title','artist','born','year','medium','size','note','quote','bio','price'];
+function loadRemoteImage(u){return new Promise(function(res,rej){var im=new Image();im.crossOrigin='anonymous';im.onload=function(){res(im)};im.onerror=rej;im.src=u})}
+function remoteText(base,w){
+  var t=Object.assign({},base);
+  REMOTE_FIELDS.forEach(function(f){if(typeof w[f]==='string'&&w[f].trim())t[f]=w[f]});
+  if(w.clipUrl)t.clip=w.clipUrl;else delete t.clip;
+  return t;
+}
+async function applyRemoteWork(w){
+  var slot=Number(w.slot);if(!isFinite(slot)||!w.imageUrl)return;
+  var img=await loadRemoteImage(w.imageUrl);
+  if(slot>=100){
+    var art=exhibitArt[slot];if(!art||!art.mesh)return;
+    var tw=1024,th=Math.round(tw*1.12/1.45),c=mkCanvas(tw,th),g=c.getContext('2d');
+    var k=Math.max(tw/img.naturalWidth,th/img.naturalHeight),dw=img.naturalWidth*k,dh=img.naturalHeight*k;
+    g.drawImage(img,(tw-dw)/2,(th-dh)/2,dw,dh);
+    var tex=sRGB(new THREE.CanvasTexture(c));
+    if(art.mesh.material.map)art.mesh.material.map.dispose();
+    art.mesh.material.map=tex;art.mesh.material.needsUpdate=true;
+    art.text=remoteText(art.text,w);art.src=img;art.isPlaceholder=false;
+    if(art.placardTex){art.placardTex.dispose();art.placardTex=placardTex(art.text,slot);art.placard.material.map=art.placardTex;art.placard.material.needsUpdate=true}
+  }else{
+    var a=artworks[slot];if(!a||slot===DOOR_IDX||slot===WING_DOOR_IDX)return;
+    a.text=remoteText(a.text,w);hang(a,img,false);
+  }
+  dirty=true;
+}
+async function loadRemoteWorks(){
+  if(!WORKS_API)return;
+  try{
+    var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},10000);
+    var r=await fetch(WORKS_API+'/api/works',{signal:ctl.signal});clearTimeout(to);
+    if(!r.ok)return;var data=await r.json();
+    for(var i=0;i<(data.works||[]).length;i++){
+      var w=data.works[i];
+      /* only trust picture and audio served by the submissions app itself */
+      w.imageUrl=WORKS_API+String(w.imageUrl||'');w.clipUrl=w.clipUrl?WORKS_API+String(w.clipUrl):'';
+      try{await applyRemoteWork(w)}catch(e){/* keep the default for this one */}
+    }
+  }catch(e){/* offline or app asleep: the built-in paintings stay */}
+}
 async function boot(){
   resize();addRails();buildDoor();buildHidden();
   var list=$('#list');
@@ -1076,6 +1127,7 @@ async function boot(){
     if(i%3===2)await new Promise(function(r){setTimeout(r,0)});
   }
   if(MUSIC.length)$('#btnMusic').hidden=false;
+  loadRemoteWorks();
   $('#worksCount').textContent=artworks.length;$('#roomLabel').textContent=CONFIG.roomLabel;$('#roomTitle').textContent=CONFIG.roomTitle;$('#roomSub').textContent=artworks.length+' works. Open one, or walk to it.';$('#credits').textContent=CONFIG.credits;document.querySelector('.price-box .eyebrow').textContent=CONFIG.priceLabel;
   var lm=floorLightMap(pools);floorMat.lightMap=lm;floorMat.lightMapIntensity=2.3;floorMat.needsUpdate=true;
   applyCam();

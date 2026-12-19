@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Still · review submissions</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#0b0c0e;--panel:#141518;--ink:#ece7dc;--muted:#a29c90;--gold:#d2ad66;--line:rgba(255,255,255,.14);--ok:#8fd6a0;--bad:#ff8f7a;
+  --display:'Instrument Serif',Georgia,serif;--body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body)}
+main{max-width:980px;margin:0 auto;padding:max(24px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 80px max(16px,env(safe-area-inset-left,0px))}
+h1{font:italic 400 40px/1 var(--display);margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+button{font:inherit;color:var(--ink);cursor:pointer}
+.btn{background:transparent;border:1px solid var(--line);border-radius:999px;padding:9px 16px}
+.btn:hover{border-color:var(--gold)}
+.btn.on{border-color:var(--gold);background:rgba(210,173,102,.16)}
+.btn.gold{background:var(--gold);color:#17120a;border-color:var(--gold);font-weight:600}
+.btn.bad{border-color:rgba(255,143,122,.5);color:var(--bad)}
+.btn:disabled{opacity:.5}
+.card{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:20px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 16px}
+@media(max-width:700px){.card{grid-template-columns:1fr}}
+.card img{width:100%;border-radius:6px;display:block;background:#000}
+.card audio{width:100%;margin-top:10px}
+.badge{display:inline-block;font:600 11px var(--body);letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--muted)}
+.badge.approved{color:var(--ok);border-color:rgba(143,214,160,.5)}.badge.rejected{color:var(--bad);border-color:rgba(255,143,122,.5)}.badge.pending{color:var(--gold);border-color:rgba(210,173,102,.5)}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,textarea,select{width:100%;font:inherit;color:var(--ink);background:#0d0e10;border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+textarea{min-height:80px;resize:vertical}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.meta{color:var(--muted);font-size:13px;margin:6px 0 0}
+.msg{margin:10px 0 0;min-height:1.2em;color:var(--gold)}
+.login{max-width:360px;margin:12vh auto 0}
+.login input{margin:10px 0}
+.empty{color:var(--muted);padding:40px 0;text-align:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div id="loginBox" class="login" hidden>
+    <h1>Still</h1>
+    <p class="meta">Review page. Enter the admin password.</p>
+    <input id="pw" type="password" autocomplete="current-password" aria-label="Admin password">
+    <button class="btn gold" id="loginBtn">Log in</button>
+    <p class="msg" id="loginMsg" role="alert"></p>
+  </div>
+  <div id="app" hidden>
+    <div class="top"><h1>Submissions</h1><div><button class="btn" id="refresh">Refresh</button> <button class="btn" id="logout">Log out</button></div></div>
+    <div class="tabs" id="tabs"></div>
+    <div id="list"></div>
+  </div>
+</main>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)};
+var slots=[],subs=[],tab='pending';
+function api(method,url,body){
+  return fetch(url,{method:method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error(j.error||'Something went wrong');e.status=r.status;throw e}return j})});
+}
+function el(tag,attrs,text){var e=document.createElement(tag);if(attrs)Object.keys(attrs).forEach(function(k){e.setAttribute(k,attrs[k])});if(text!=null)e.textContent=text;return e}
+async function boot(){
+  try{slots=await (await fetch('slots.json')).json()}catch(e){slots=[]}
+  try{await api('GET','api/admin/me');await load();show(true)}catch(e){show(false)}
+}
+function show(on){$('app').hidden=!on;$('loginBox').hidden=on}
+$('loginBtn').onclick=login;$('pw').onkeydown=function(e){if(e.key==='Enter')login()};
+async function login(){
+  $('loginMsg').textContent='';
+  try{await api('POST','api/admin/login',{password:$('pw').value});$('pw').value='';await load();show(true)}catch(e){$('loginMsg').textContent=e.message}
+}
+$('logout').onclick=async function(){await api('POST','api/admin/logout',{});show(false)};
+$('refresh').onclick=load;
+async function load(){var r=await api('GET','api/admin/submissions');subs=r.submissions;render()}
+function counts(){var c={pending:0,approved:0,rejected:0};subs.forEach(function(s){c[s.status]++});return c}
+function render(){
+  var c=counts(),t=$('tabs');t.textContent='';
+  [['pending','New'],['approved','In the gallery'],['rejected','Declined'],['all','All']].forEach(function(x){
+    var n=x[0]==='all'?subs.length:c[x[0]],b=el('button',{'class':'btn'+(tab===x[0]?' on':'')},x[1]+' ('+n+')');b.onclick=function(){tab=x[0];render()};t.appendChild(b)});
+  var list=$('list');list.textContent='';
+  var items=subs.filter(function(s){return tab==='all'||s.status===tab});
+  if(!items.length){list.appendChild(el('p',{'class':'empty'},tab==='pending'?'Nothing new right now.':'Nothing here.'));return}
+  items.forEach(function(s){list.appendChild(card(s))});
+}
+function slotSelect(s){
+  var sel=el('select',{'aria-label':'Which painting this replaces'});
+  sel.appendChild(el('option',{value:''},'Choose a painting to replace…'));
+  slots.forEach(function(sl){
+    var taken=subs.find(function(o){return o!==s&&o.status==='approved'&&o.slot===sl.slot});
+    var o=el('option',{value:String(sl.slot)},sl.label+' · now "'+(taken?taken.title:sl.defaultTitle)+'"'+(taken?' (replaces another upload)':''));
+    if(s.slot===sl.slot)o.selected=true;sel.appendChild(o)});
+  return sel;
+}
+var FIELD_LABELS=[['title','Title'],['artist','Artist'],['year','Year'],['size','Size'],['medium','Materials'],['price','Price'],['born','From'],['quote','Quote']];
+function card(s){
+  var c=el('div',{'class':'card'}),left=el('div'),right=el('div');
+  var a=el('a',{href:'uploads/'+s.image,target:'_blank',rel:'noopener'});var im=el('img',{src:'uploads/'+s.image,alt:s.title||'Submitted work',loading:'lazy'});a.appendChild(im);left.appendChild(a);
+  if(s.audio){var au=el('audio',{controls:'',preload:'none',src:'uploads/'+s.audio});left.appendChild(au)}else left.appendChild(el('p',{'class':'meta'},'No audio clip.'));
+  left.appendChild(el('p',{'class':'meta'},'From '+s.email+' · '+new Date(s.created).toLocaleDateString()));
+  var head=el('div');head.appendChild(el('span',{'class':'badge '+s.status},s.status==='approved'?'in the gallery':s.status==='pending'?'new':'declined'));right.appendChild(head);
+  var inputs={};var g=el('div',{'class':'g2'});
+  FIELD_LABELS.forEach(function(f){var w=el('div');w.appendChild(el('label',null,f[1]));var i=el('input',{type:'text',value:s[f[0]]||''});i.value=s[f[0]]||'';inputs[f[0]]=i;w.appendChild(i);g.appendChild(w)});
+  right.appendChild(g);
+  [['note','About the painting'],['bio','About the artist']].forEach(function(f){right.appendChild(el('label',null,f[1]));var t=el('textarea');t.value=s[f[0]]||'';inputs[f[0]]=t;right.appendChild(t)});
+  right.appendChild(el('label',null,'Where it hangs'));var sel=slotSelect(s);right.appendChild(sel);
+  var msg=el('p',{'class':'msg'});
+  function collect(){var o={};Object.keys(inputs).forEach(function(k){o[k]=inputs[k].value});o.slot=sel.value===''?null:Number(sel.value);return o}
+  async function act(extra,okText,btn){
+    msg.textContent='';btn.disabled=true;
+    try{var body=Object.assign(collect(),extra);var r=await api('PATCH','api/admin/submissions/'+s.id,body);Object.assign(s,r.submission);msg.textContent=okText;setTimeout(render,700)}
+    catch(e){msg.textContent=e.message}btn.disabled=false;
+  }
+  var acts=el('div',{'class':'acts'});
+  if(s.status!=='approved'){var ap=el('button',{'class':'btn gold'},'Approve and hang');ap.onclick=function(){act({status:'approved'},'Approved. It will appear in the gallery.',ap)};acts.appendChild(ap)}
+  else{var up=el('button',{'class':'btn'},'Take down');up.onclick=function(){act({status:'pending'},'Taken down. The original painting is back.',up)};acts.appendChild(up)}
+  var sv=el('button',{'class':'btn'},'Save changes');sv.onclick=function(){act({},'Saved.',sv)};acts.appendChild(sv);
+  if(s.status!=='rejected'){var rj=el('button',{'class':'btn bad'},'Decline');rj.onclick=function(){act({status:'rejected'},'Declined.',rj)};acts.appendChild(rj)}
+  var del=el('button',{'class':'btn bad'},'Delete');var armed=false;
+  del.onclick=async function(){if(!armed){armed=true;del.textContent='Tap again to delete for good';setTimeout(function(){armed=false;del.textContent='Delete'},4000);return}
+    try{await api('DELETE','api/admin/submissions/'+s.id);subs=subs.filter(function(o){return o!==s});render()}catch(e){msg.textContent=e.message}};
+  acts.appendChild(del);right.appendChild(acts);right.appendChild(msg);
+  c.appendChild(left);c.appendChild(right);return c;
+}
+boot();
+})();
+</script>
+</body>
+</html>
