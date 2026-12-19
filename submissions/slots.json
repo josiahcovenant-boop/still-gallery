@@ -195,6 +195,21 @@
   "defaultTitle": "Loom Study No. 7"
  },
  {
+  "slot": 143,
+  "label": "Wing · Gallery C, far wall, painting 1",
+  "defaultTitle": "Wheat and Weather"
+ },
+ {
+  "slot": 144,
+  "label": "Wing · Gallery C, far wall, painting 2",
+  "defaultTitle": "Threshold Study (Dusk)"
+ },
+ {
+  "slot": 145,
+  "label": "Wing · Gallery C, far wall, painting 3",
+  "defaultTitle": "The Long Bend"
+ },
+ {
   "slot": 146,
   "label": "Wing · Gallery C, entry wall",
   "defaultTitle": "Poplars in Haze"
