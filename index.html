@@ -191,8 +191,8 @@ hr.gold{border:0;height:1px;margin:20px 0 6px;background:linear-gradient(90deg,v
 var CONFIG = { name:'Still', subtitle:'Surfaces that hold light', roomLabel:'Room One', roomTitle:'Surfaces That Hold Light',
   priceLabel:'Sample price',
   credits:'Artworks: one sample image plus placeholder canvases drawn for this demo. Artists, biographies and prices are invented sample data. Room: real-time 3D geometry built with three.js (MIT).' };
-/* Artist uploads. Put the address of your submissions app here, with no slash at the end, for example
-   'https://still-submissions.yourname.repl.co'. Leave it empty and the gallery shows only the paintings built in below. */
+/* Artist uploads. Put the web address of your submissions folder here, with no slash at the end, for example
+   'https://yourdomain.com/submissions'. Leave it empty and the gallery shows only the paintings built in below. */
 var WORKS_API = '';
 var ARTISTS = {
   ilse:{artist:'Ilse Varga-Morrow',born:'b. 1984, Pécs',quote:'I wanted a door you could only stand in front of.',bio:'Fictional demo artist Ilse Varga-Morrow explores remembered architecture through layered wax, mineral pigment and scraped surfaces. This biography is sample data.'},
@@ -1103,7 +1103,7 @@ async function loadRemoteWorks(){
   if(!WORKS_API)return;
   try{
     var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},10000);
-    var r=await fetch(WORKS_API+'/api/works',{signal:ctl.signal});clearTimeout(to);
+    var r=await fetch(WORKS_API+'/api.php?a=works',{signal:ctl.signal});clearTimeout(to);
     if(!r.ok)return;var data=await r.json();
     for(var i=0;i<(data.works||[]).length;i++){
       var w=data.works[i];

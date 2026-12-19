@@ -1,0 +1,10 @@
+Options -Indexes
+# Only the picture and audio files the form saves are ever served from here.
+<FilesMatch "\.(?i:php\d?|phtml|phar|html?|js|svg|htaccess)$">
+  Require all denied
+</FilesMatch>
+<IfModule mod_headers.c>
+  Header set Access-Control-Allow-Origin "*"
+  Header set X-Content-Type-Options "nosniff"
+  Header set Cross-Origin-Resource-Policy "cross-origin"
+</IfModule>

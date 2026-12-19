@@ -1,2 +1,5 @@
-node_modules/
-data/
+config.php
+data/*
+!data/.htaccess
+uploads/*
+!uploads/.htaccess

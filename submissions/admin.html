@@ -67,17 +67,17 @@ function api(method,url,body){
 function el(tag,attrs,text){var e=document.createElement(tag);if(attrs)Object.keys(attrs).forEach(function(k){e.setAttribute(k,attrs[k])});if(text!=null)e.textContent=text;return e}
 async function boot(){
   try{slots=await (await fetch('slots.json')).json()}catch(e){slots=[]}
-  try{await api('GET','api/admin/me');await load();show(true)}catch(e){show(false)}
+  try{await api('GET','api.php?a=me');await load();show(true)}catch(e){show(false)}
 }
 function show(on){$('app').hidden=!on;$('loginBox').hidden=on}
 $('loginBtn').onclick=login;$('pw').onkeydown=function(e){if(e.key==='Enter')login()};
 async function login(){
   $('loginMsg').textContent='';
-  try{await api('POST','api/admin/login',{password:$('pw').value});$('pw').value='';await load();show(true)}catch(e){$('loginMsg').textContent=e.message}
+  try{await api('POST','api.php?a=login',{password:$('pw').value});$('pw').value='';await load();show(true)}catch(e){$('loginMsg').textContent=e.message}
 }
-$('logout').onclick=async function(){await api('POST','api/admin/logout',{});show(false)};
+$('logout').onclick=async function(){await api('POST','api.php?a=logout',{});show(false)};
 $('refresh').onclick=load;
-async function load(){var r=await api('GET','api/admin/submissions');subs=r.submissions;render()}
+async function load(){var r=await api('GET','api.php?a=list');subs=r.submissions;render()}
 function counts(){var c={pending:0,approved:0,rejected:0};subs.forEach(function(s){c[s.status]++});return c}
 function render(){
   var c=counts(),t=$('tabs');t.textContent='';
@@ -113,7 +113,7 @@ function card(s){
   function collect(){var o={};Object.keys(inputs).forEach(function(k){o[k]=inputs[k].value});o.slot=sel.value===''?null:Number(sel.value);return o}
   async function act(extra,okText,btn){
     msg.textContent='';btn.disabled=true;
-    try{var body=Object.assign(collect(),extra);var r=await api('PATCH','api/admin/submissions/'+s.id,body);Object.assign(s,r.submission);msg.textContent=okText;setTimeout(render,700)}
+    try{var body=Object.assign(collect(),extra);var r=await api('POST','api.php?a=update&id='+encodeURIComponent(s.id),body);Object.assign(s,r.submission);msg.textContent=okText;setTimeout(render,700)}
     catch(e){msg.textContent=e.message}btn.disabled=false;
   }
   var acts=el('div',{'class':'acts'});
@@ -123,7 +123,7 @@ function card(s){
   if(s.status!=='rejected'){var rj=el('button',{'class':'btn bad'},'Decline');rj.onclick=function(){act({status:'rejected'},'Declined.',rj)};acts.appendChild(rj)}
   var del=el('button',{'class':'btn bad'},'Delete');var armed=false;
   del.onclick=async function(){if(!armed){armed=true;del.textContent='Tap again to delete for good';setTimeout(function(){armed=false;del.textContent='Delete'},4000);return}
-    try{await api('DELETE','api/admin/submissions/'+s.id);subs=subs.filter(function(o){return o!==s});render()}catch(e){msg.textContent=e.message}};
+    try{await api('POST','api.php?a=delete&id='+encodeURIComponent(s.id),{});subs=subs.filter(function(o){return o!==s});render()}catch(e){msg.textContent=e.message}};
   acts.appendChild(del);right.appendChild(acts);right.appendChild(msg);
   c.appendChild(left);c.appendChild(right);return c;
 }

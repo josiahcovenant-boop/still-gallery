@@ -1,0 +1,5 @@
+# Keep the private files private and never run anything uploaded.
+Options -Indexes
+<FilesMatch "^(config\.php|config\.sample\.php)$">
+  Require all denied
+</FilesMatch>

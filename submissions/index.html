@@ -207,7 +207,7 @@ $('f').addEventListener('submit',function(e){
   ['title','year','size','medium','note','price','quote','artist','email','born','bio','website'].forEach(function(k){fd.append(k,$(k).value)});
   fd.append('permission','yes');fd.append('image',image,image.name||'work.jpg');
   if(audio)fd.append('audio',audio,audio._name||'clip.webm');
-  var x=new XMLHttpRequest();x.open('POST','api/submit');
+  var x=new XMLHttpRequest();x.open('POST','api.php?a=submit');
   $('send').disabled=true;$('bar').style.display='block';
   x.upload.onprogress=function(ev){if(ev.lengthComputable)$('barI').style.width=Math.round(ev.loaded/ev.total*100)+'%'};
   x.onload=function(){
