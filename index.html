@@ -1,4 +1,24 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Still Gallery</title>
+<meta name="description" content="Still: surfaces that hold light. Walk through a virtual art gallery, hear the artists in their own words, and find a hidden door.">
+<meta name="theme-color" content="#08090b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Still">
+<meta property="og:title" content="Still: surfaces that hold light">
+<meta property="og:description" content="Walk through a virtual art gallery, hear the artists in their own words, and find a hidden door.">
+<meta property="og:url" content="https://guided-linen-meerkat-32.hostingersite.com/">
+<meta property="og:image" content="https://guided-linen-meerkat-32.hostingersite.com/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Inside the Still gallery: framed paintings on a dark wall under gallery lights.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Still: surfaces that hold light">
+<meta name="twitter:description" content="Walk through a virtual art gallery, hear the artists in their own words, and find a hidden door.">
+<meta name="twitter:image" content="https://guided-linen-meerkat-32.hostingersite.com/og-image.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -98,6 +118,8 @@ hr.gold{border:0;height:1px;margin:20px 0 6px;background:linear-gradient(90deg,v
 #toast.on{opacity:1}
 #loading{position:absolute;inset:0;background:var(--bg);display:grid;place-content:center;gap:10px;text-align:center;transition:opacity .8s;z-index:5}
 #loading b{font:italic 400 44px var(--display)}#loading span{font:500 11px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--gold)}
+#loading i{display:block;width:min(240px,60vw);height:2px;margin:6px auto 0;background:rgba(255,255,255,.12);overflow:hidden;position:relative}#loading i::after{content:'';position:absolute;inset:0;background:var(--gold);transform-origin:left;transform:scaleX(var(--p,.04));transition:transform .25s}
+#loading small{font:400 12px var(--body);color:var(--muted);max-width:30ch;margin:0 auto;opacity:0;transition:opacity .6s}#loading.slow small{opacity:1}
 #loading.off{opacity:0;pointer-events:none}
 #stick{position:absolute;left:max(24px,env(safe-area-inset-left,0px));bottom:max(28px,env(safe-area-inset-bottom,0px));width:110px;height:110px;border-radius:50%;border:1px solid var(--line);background:rgba(16,17,20,.4);touch-action:none;display:none}
 #stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(210,173,102,.35);border:1px solid rgba(210,173,102,.6)}
@@ -151,12 +173,12 @@ hr.gold{border:0;height:1px;margin:20px 0 6px;background:linear-gradient(90deg,v
       <p class="by"><span class="ink" data-f="artist" data-ph="Artist"></span> <span class="dot">·</span> <span data-f="born" data-ph="b. year, place"></span></p>
       <dl><dt>Medium</dt><dd data-f="medium" data-ph="Medium"></dd><dt>Size</dt><dd data-f="size" data-ph="Size"></dd><dt>Year</dt><dd data-f="year" data-ph="Year"></dd></dl>
       <p class="note" data-f="note" data-ph="Add a description of the work"></p>
-      <div class="clip" id="clipBox" hidden><span class="eyebrow">Artist's words</span><div class="row"><button id="clipPlay" class="btn">▶ Play clip</button><span class="clip-len" id="clipLen">Up to 2 minutes</span></div></div>
+      <div class="clip" id="clipBox" hidden><span class="eyebrow">Artist's words</span><div class="row"><button id="clipPlay" class="btn">Play clip</button></div></div>
       <blockquote class="quote" data-f="quote" data-ph="Add an artist quote"></blockquote>
       <h4 class="eyebrow">About the artist</h4>
       <p class="bio" data-f="bio" data-ph="Add an artist biography"></p>
       <div class="price-box"><span class="eyebrow">Price</span><div class="price" data-f="price" data-ph="Add a price"></div></div>
-      <div class="row"><button id="dWalk" class="btn">Walk to</button><button id="dPrev" class="btn">← Previous</button><button id="dNext" class="btn">Next →</button><button id="replace" class="btn admin-only">Replace image</button></div>
+      <div class="row"><button id="dWalk" class="btn">Walk to</button><button id="dPrev" class="btn">Previous</button><button id="dNext" class="btn">Next</button><button id="replace" class="btn admin-only">Replace image</button></div>
       <p class="tiny admin-only">Click any text to edit it. Text edits are remembered in this browser.</p>
     </div>
   </section>
@@ -173,16 +195,18 @@ hr.gold{border:0;height:1px;margin:20px 0 6px;background:linear-gradient(90deg,v
     <section class="credits"><h4 class="eyebrow">Credits</h4><p id="credits"></p></section>
   </aside>
 
+  <noscript><p style="position:fixed;inset:0;z-index:9;margin:0;display:grid;place-content:center;background:#08090b;color:#ece7dc;font:18px system-ui;text-align:center">Still needs JavaScript to walk through the gallery.</p></noscript>
   <div id="enter" class="enter"><div><button id="enterBtn" class="enter-btn">Enter the gallery</button><small>Sound on. Headphones recommended.</small></div></div>
   <div id="drop" class="drop" hidden>Drop onto a painting</div>
   <div id="toast" role="status"></div>
   <div id="stick" aria-hidden="true"><i></i></div>
-  <div id="loading"><b id="loadName">Still</b><span>Hanging the works</span></div>
+  <div id="loading"><b id="loadName">Still</b><span>Hanging the works</span><i id="loadBar"></i><small>Still loading. This can take a moment on a slow connection.</small></div>
   <input id="fileOne" type="file" accept="image/*" hidden>
   <input id="fileMany" type="file" accept="image/*" multiple hidden>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>if(typeof THREE==='undefined'){var _l=document.getElementById('loading');if(_l)_l.innerHTML='<b>Still could not load</b><span>Check your connection and refresh</span>'}</script>
 <script>
 (function(){
 'use strict';
@@ -626,16 +650,16 @@ function fillDetail(i){
 }
 function openDetail(i){detailIdx=i;fillDetail(i);syncClip(i);closeWorks();$('#detail').hidden=false;$('#detail').querySelector('.d-txt').scrollTop=0;$('#dClose').focus({preventScroll:true})}
 function closeDetail(){stopClip();detailIdx=-1;$('#detail').hidden=true;canvasEl.focus({preventScroll:true})}
-function syncClip(i){stopClip();var u=(artworks[i]||exhibitArt[i]).text.clip;$('#clipBox').hidden=!u;$('#clipPlay').textContent='▶ Play clip'}
+function syncClip(i){stopClip();var u=(artworks[i]||exhibitArt[i]).text.clip;$('#clipBox').hidden=!u;$('#clipPlay').textContent='Play clip'}
 var MUSIC=['music/late-lounge.mp3','music/late-blues-loop-a.mp3','music/late-blues-loop-b.mp3']; /* your tracks, in order. The list loops. */
 var music=new Audio(),mi=0,musicWanted=false,clipAudio=new Audio(),clipResume=false;
-music.preload='auto';clipAudio.preload='none';music.volume=.55;
+music.preload='none';clipAudio.preload='none';music.volume=.55;
 music.addEventListener('ended',function(){mi=(mi+1)%MUSIC.length;music.src=MUSIC[mi];music.play().catch(function(){})});
 function setMusicBtn(){var b=$('#btnMusic');if(!b)return;var on=musicWanted&&!music.paused;b.setAttribute('aria-pressed',String(on));b.style.borderColor=on?'rgba(210,173,102,.7)':''}
 function startMusic(){if(!MUSIC.length)return;if(!music.src)music.src=MUSIC[mi];musicWanted=true;music.play().catch(function(){});setMusicBtn()}
 function stopMusic(){musicWanted=false;music.pause();setMusicBtn()}
 function playClip(url){if(!url)return;clipResume=musicWanted&&!music.paused;music.pause();clipAudio.src=url;clipAudio.play().catch(function(){});$('#clipPlay').textContent='Pause clip';setMusicBtn()}
-function stopClip(){if(!clipAudio.src)return;clipAudio.pause();clipAudio.removeAttribute('src');clipAudio.load();var c=$('#clipPlay');if(c)c.textContent='▶ Play clip';if(clipResume&&musicWanted){music.play().catch(function(){})}clipResume=false;setMusicBtn()}
+function stopClip(){if(!clipAudio.src)return;clipAudio.pause();clipAudio.removeAttribute('src');clipAudio.load();var c=$('#clipPlay');if(c)c.textContent='Play clip';if(clipResume&&musicWanted){music.play().catch(function(){})}clipResume=false;setMusicBtn()}
 clipAudio.addEventListener('ended',function(){stopClip()});
 var musicTouched=false;
 function firstGesture(e){removeEventListener('pointerdown',firstGesture);removeEventListener('keydown',firstGesture);if(musicTouched||(e.target&&e.target.closest&&e.target.closest('#btnMusic')))return;startMusic()}
@@ -687,7 +711,7 @@ addEventListener('blur',function(){keys={}});
 })();
 
 /* ---------- UI wiring ---------- */
-$('#btnReset').onclick=resetView;$('#btnMusic').onclick=function(){musicTouched=true;musicWanted&&!music.paused?stopMusic():startMusic()};$('#clipPlay').onclick=function(){var a=artworks[detailIdx];if(!a)return;if(clipAudio.src&&!clipAudio.paused){clipAudio.pause();this.textContent='▶ Play clip';return}if(clipAudio.src&&clipAudio.currentTime>0){clipAudio.play().catch(function(){});this.textContent='Pause clip';return}playClip(a.text.clip)};
+$('#btnReset').onclick=resetView;$('#btnMusic').onclick=function(){musicTouched=true;musicWanted&&!music.paused?stopMusic():startMusic()};$('#clipPlay').onclick=function(){var a=artworks[detailIdx];if(!a)return;if(clipAudio.src&&!clipAudio.paused){clipAudio.pause();this.textContent='Play clip';return}if(clipAudio.src&&clipAudio.currentTime>0){clipAudio.play().catch(function(){});this.textContent='Pause clip';return}playClip(a.text.clip)};
 $('#btnHelp').onclick=function(){$('#hint').hidden=false};$('#enterBtn').onclick=enterGallery;
 $('#hintClose').onclick=function(){$('#hint').hidden=true};
 $('#infoClose').onclick=exitFocus;$('#capDetails').onclick=function(){if(focusIdx>=0)openDetail(focusIdx)};$('#dClose').onclick=closeDetail;$('#dPrev').onclick=function(){openDetail(stepKey(detailIdx,-1))};$('#dNext').onclick=function(){openDetail(stepKey(detailIdx,1))};$('#dWalk').onclick=function(){var i=detailIdx;closeDetail();if(i>=0)focusOn(i)};
@@ -1142,6 +1166,7 @@ async function boot(){
     li.innerHTML='<div class="th"><img alt=""></div><div><span class="n">'+String(i+1).padStart(2,'0')+'</span><h4></h4><p class="a"></p><div class="acts"><button class="btn" data-act="details">View details</button><button class="ghost" data-act="walk"><svg viewBox="0 0 24 24"><path d="M8 3c-1.7 0-3 2-3 5s1 5 2.500 5S10 11 10 9s-.5-6-2-6z"/><path d="M7.500 16v2.500a1.500 1.500 0 0 0 3 0V16z"/><path d="M16 7c-1.500 0-2 4-2 6s.8 3 2.500 3 3-1.500 3-4.500S17.700 7 16 7z"/><path d="M15.500 19v1.500a1.500 1.500 0 0 0 3 0V19z"/></svg>Walk to</button></div></div>';
     (function(i,li){li.querySelector('[data-act=details]').onclick=function(){openDetail(i)};li.querySelector('[data-act=walk]').onclick=function(){focusOn(i)}})(i,li);
     list.appendChild(li);refreshListItem(a);
+    $('#loadBar').style.setProperty('--p',String(.05+.9*(i+1)/SLOTS.length));
     if(i%3===2)await new Promise(function(r){setTimeout(r,0)});
   }
   Object.keys(exhibitArt).map(Number).sort(function(a,b){return a-b}).forEach(function(key,n){
@@ -1157,6 +1182,7 @@ async function boot(){
   $('#worksCount').textContent=totalWorks;$('#roomLabel').textContent=CONFIG.roomLabel;$('#roomTitle').textContent=CONFIG.roomTitle;$('#roomSub').textContent=totalWorks+' works. Open one, or walk to it.';$('#credits').textContent=CONFIG.credits;document.querySelector('.price-box .eyebrow').textContent=CONFIG.priceLabel;
   var lm=floorLightMap(pools);floorMat.lightMap=lm;floorMat.lightMapIntensity=2.3;floorMat.needsUpdate=true;
   applyCam();
+  $('#loadBar').style.setProperty('--p','1');
   requestAnimationFrame(function(n){last=n;tick(n);setTimeout(function(){$('#loading').classList.add('off')},120)});
   if(location.hash==='#tour'){}
 }
