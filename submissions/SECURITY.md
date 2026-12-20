@@ -1,0 +1,19 @@
+# Still: security checklist
+
+## Built into the code
+- Uploads are checked by their real contents; only pictures and audio are accepted and nothing uploaded can run.
+- Rate limits: 8 submissions/hour per connection; 8 login tries per 15 minutes per connection and 40 per hour overall.
+- Failed logins are written to `data/security.log` (never the password). Check it now and then.
+- Admin session: HttpOnly, SameSite=Strict, secure on https, logs out after 2 hours idle (12 hours at most).
+- Admin changes are refused if they come from another website.
+- `.htaccess`: forces https, adds browser security headers and a content security policy on the HTML pages, blocks `config.php`, and the `data/` and `uploads/` folders are locked down.
+- Emails are never in the public feed. Nothing is public until approved.
+
+## Do these in your accounts (the code cannot do them)
+1. Two-factor login on GitHub, Hostinger and your email. Keep Codex's access to the one repo and rotate its token if it was ever pasted anywhere.
+2. A long unique admin password in `config.php`. Never commit `config.php`.
+3. Hostinger: turn on free SSL and "Force HTTPS" for the whole site (hPanel > Security > SSL).
+4. Hostinger: turn on automatic backups. `data/` and `uploads/` exist only on the server.
+5. Optional: put the site behind Cloudflare (free) for bot filtering.
+6. Add your contact email to `privacy.html` if you want it spelled out.
+7. Delete declined submissions now and then.

@@ -20,6 +20,9 @@ if (!is_dir($UP)) @mkdir($UP, 0755, true);
 $DB = $DATA . '/submissions.json';
 
 header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: same-origin');
+header('Cross-Origin-Resource-Policy: cross-origin');
 header('Cache-Control: no-store');
 
 function out($data, int $code = 200): void {
@@ -65,6 +68,20 @@ function limited(string $dir, string $key, int $max, int $seconds): bool {
     return count($hits) > $max;
 }
 function client_ip(): string { return $_SERVER['REMOTE_ADDR'] ?? 'unknown'; }
+function is_https(): bool { return !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'; }
+/* one line per failed login, so you can see if someone is guessing (never the password itself) */
+function security_log(string $line): void {
+    global $DATA;
+    @file_put_contents($DATA . '/security.log', gmdate('c') . ' ' . client_ip() . ' ' . $line . "\n", FILE_APPEND | LOCK_EX);
+}
+/* admin changes must come from this site's own pages, never from another site */
+function same_origin_only(): void {
+    $o = $_SERVER['HTTP_ORIGIN'] ?? '';
+    if ($o === '') return;
+    $h = parse_url($o, PHP_URL_HOST); $mine = $_SERVER['HTTP_HOST'] ?? '';
+    $mine = preg_replace('/:\d+$/', '', $mine);
+    if (!$h || strcasecmp($h, $mine) !== 0) fail('Not allowed.', 403);
+}
 
 /* ---- sniff real file types (never trust the file name) ---- */
 function sniff_image(string $b): ?string {
@@ -94,14 +111,16 @@ function public_work(array $s): array {
 /* ---- admin session ---- */
 function start_session(): void {
     if (session_status() === PHP_SESSION_ACTIVE) return;
-    session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Strict', 'secure' => !empty($_SERVER['HTTPS'])]);
+    session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Strict', 'secure' => is_https()]);
     session_name('still_admin');
     session_start();
 }
 function require_admin(): void {
     global $ADMIN_PASSWORD;
     start_session();
-    if ($ADMIN_PASSWORD === '' || empty($_SESSION['ok']) || ($_SESSION['t'] ?? 0) < time() - 12 * 3600) fail('Please log in.', 401);
+    if ($ADMIN_PASSWORD === '' || empty($_SESSION['ok']) || ($_SESSION['t'] ?? 0) < time() - 12 * 3600 || ($_SESSION['seen'] ?? 0) < time() - 2 * 3600) fail('Please log in.', 401);
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') same_origin_only();
+    $_SESSION['seen'] = time(); /* logs out after 2 hours of no activity */
 }
 function body(): array {
     $j = json_decode((string)file_get_contents('php://input'), true);
@@ -166,12 +185,14 @@ if ($a === 'submit') {
 /* ================= admin ================= */
 if ($a === 'login') {
     if ($method !== 'POST') fail('Use the login box.', 405);
-    if (limited($DATA, 'login:' . client_ip(), 8, 900)) fail('Too many tries. Wait a few minutes.', 429);
+    same_origin_only();
+    if (limited($DATA, 'login:' . client_ip(), 8, 900)) { security_log('login blocked: too many tries'); fail('Too many tries. Wait a few minutes.', 429); }
+    if (limited($DATA, 'login:all', 40, 3600)) { security_log('login blocked: too many tries overall'); fail('Login is paused for a while. Try again later.', 429); }
     $pw = (string)(body()['password'] ?? '');
-    if ($ADMIN_PASSWORD === '' || !hash_equals(hash('sha256', $ADMIN_PASSWORD), hash('sha256', $pw))) fail('That password is not right.', 401);
+    if ($ADMIN_PASSWORD === '' || !hash_equals(hash('sha256', $ADMIN_PASSWORD), hash('sha256', $pw))) { security_log('login failed'); usleep(700000); fail('That password is not right.', 401); }
     start_session();
     session_regenerate_id(true);
-    $_SESSION['ok'] = true; $_SESSION['t'] = time();
+    $_SESSION['ok'] = true; $_SESSION['t'] = time(); $_SESSION['seen'] = time();
     out(['ok' => true]);
 }
 if ($a === 'logout') { start_session(); $_SESSION = []; session_destroy(); out(['ok' => true]); }
