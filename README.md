@@ -1,4 +1,5 @@
-# Still: gallery website
+
+Deployment note: the background music files are stored in the repository music folder.# Still: gallery website
 
 3D museum for artists. A walkable 3D gallery built in one page (`index.html`) with Three.js. Visitors walk through an arched entrance, look at framed works, open each work's details and play an artist's audio clip. A looping playlist plays in the background and pauses while a clip plays.
 
