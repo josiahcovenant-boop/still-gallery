@@ -22,6 +22,18 @@ button{font:inherit;color:var(--ink);cursor:pointer}
 .btn.gold{background:var(--gold);color:#17120a;border-color:var(--gold);font-weight:600}
 .btn.bad{border-color:rgba(255,143,122,.5);color:var(--bad)}
 .btn:disabled{opacity:.5}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:0 0 12px;overflow:hidden}
+.item.open{border-color:rgba(210,173,102,.45)}
+.sum{display:grid;grid-template-columns:56px minmax(0,1fr) auto 22px;gap:14px;align-items:center;width:100%;text-align:left;background:transparent;border:0;padding:10px 14px}
+.sum:hover{background:rgba(255,255,255,.03)}
+.sum img{width:56px;height:44px;object-fit:cover;border-radius:5px;background:#000;display:block}
+.sum .t{min-width:0}.sum .t b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sum .t span{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chev{width:10px;height:10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s;justify-self:center;margin-top:-4px}
+.item.open .chev{transform:rotate(-135deg);margin-top:4px}
+.item .card{border:0;border-top:1px solid var(--line);border-radius:0;margin:0;background:transparent}
+.bulk{display:flex;gap:8px;margin:0 0 12px}
+@media(max-width:560px){.sum{grid-template-columns:48px minmax(0,1fr) 20px}.sum .badge{display:none}}
 .card{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:20px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 16px}
 @media(max-width:700px){.card{grid-template-columns:1fr}}
 .card img{width:100%;border-radius:6px;display:block;background:#000}
@@ -86,7 +98,9 @@ function render(){
   var list=$('list');list.textContent='';
   var items=subs.filter(function(s){return tab==='all'||s.status===tab});
   if(!items.length){list.appendChild(el('p',{'class':'empty'},tab==='pending'?'Nothing new right now.':'Nothing here.'));return}
-  items.forEach(function(s){list.appendChild(card(s))});
+  if(items.length>1){var bk=el('div',{'class':'bulk'}),ea=el('button',{'class':'btn'},'Expand all'),ca=el('button',{'class':'btn'},'Collapse all');
+    ea.onclick=function(){items.forEach(function(s){openIds[s.id]=true});render()};ca.onclick=function(){openIds={};render()};bk.appendChild(ea);bk.appendChild(ca);list.appendChild(bk)}
+  items.forEach(function(s){list.appendChild(item(s,items.length===1))});
 }
 function slotSelect(s){
   var sel=el('select',{'aria-label':'Which painting this replaces'});
@@ -98,6 +112,19 @@ function slotSelect(s){
   return sel;
 }
 var FIELD_LABELS=[['title','Title'],['artist','Artist'],['year','Year'],['size','Size'],['medium','Materials'],['price','Price'],['born','From'],['quote','Quote']];
+var openIds={};
+function item(s,only){
+  var wrap=el('div',{'class':'item'}),body=card(s);
+  var sm=el('button',{'class':'sum','aria-expanded':'false'});
+  sm.appendChild(el('img',{src:'uploads/'+s.image,alt:'',loading:'lazy'}));
+  var t=el('div',{'class':'t'});t.appendChild(el('b',null,s.title||'Untitled'));
+  t.appendChild(el('span',null,(s.artist||'Unknown artist')+(s.slot!=null?' · slot '+s.slot:'')+' · '+new Date(s.created).toLocaleDateString()));sm.appendChild(t);
+  sm.appendChild(el('span',{'class':'badge '+s.status},s.status==='approved'?'in the gallery':s.status==='pending'?'new':'declined'));
+  sm.appendChild(el('span',{'class':'chev'}));
+  function set(on){wrap.classList.toggle('open',on);body.hidden=!on;sm.setAttribute('aria-expanded',on?'true':'false')}
+  sm.onclick=function(){var on=!wrap.classList.contains('open');if(on)openIds[s.id]=true;else delete openIds[s.id];set(on)};
+  wrap.appendChild(sm);wrap.appendChild(body);set(!!openIds[s.id]||only);return wrap;
+}
 function card(s){
   var c=el('div',{'class':'card'}),left=el('div'),right=el('div');
   var a=el('a',{href:'uploads/'+s.image,target:'_blank',rel:'noopener'});var im=el('img',{src:'uploads/'+s.image,alt:s.title||'Submitted work',loading:'lazy'});a.appendChild(im);left.appendChild(a);
