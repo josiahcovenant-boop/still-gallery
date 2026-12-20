@@ -98,9 +98,9 @@ function render(){
     var n=x[0]==='all'?subs.length:c[x[0]],b=el('button',{'class':'btn'+(tab===x[0]?' on':'')},x[1]+' ('+n+')');b.onclick=function(){tab=x[0];render()};t.appendChild(b)});
   var list=$('list');list.textContent='';
   var items=subs.filter(function(s){return tab==='all'||s.status===tab});
-  if(items.length>1){var vs=el('select',{'class':'pillsel','aria-label':'Expand or collapse all'});
-    [['','Expand / collapse'],['expand','Expand all'],['collapse','Collapse all']].forEach(function(o){vs.appendChild(el('option',{value:o[0]},o[1]))});
-    vs.onchange=function(){if(vs.value==='expand')items.forEach(function(s){openIds[s.id]=true});else if(vs.value==='collapse')openIds={};render()};t.appendChild(vs)}
+  if(items.length>1){var vs=el('select',{'class':'pillsel','aria-label':'Show all submissions collapsed or expanded'});
+    [['collapse','Collapsed'],['expand','Expanded']].forEach(function(o){var op=el('option',{value:o[0]},o[1]);if(o[0]===viewMode)op.selected=true;vs.appendChild(op)});
+    vs.onchange=function(){viewMode=vs.value;if(viewMode==='expand')items.forEach(function(s){openIds[s.id]=true});else openIds={};render()};t.appendChild(vs)}
   if(!items.length){list.appendChild(el('p',{'class':'empty'},tab==='pending'?'Nothing new right now.':'Nothing here.'));return}
   items.forEach(function(s){list.appendChild(item(s,items.length===1))});
 }
@@ -114,7 +114,7 @@ function slotSelect(s){
   return sel;
 }
 var FIELD_LABELS=[['title','Title'],['artist','Artist'],['year','Year'],['size','Size'],['medium','Materials'],['price','Price'],['born','From'],['quote','Quote']];
-var openIds={};
+var openIds={},viewMode='collapse';
 function item(s,only){
   var wrap=el('div',{'class':'item'}),body=card(s);
   var sm=el('button',{'class':'sum','aria-expanded':'false'});
