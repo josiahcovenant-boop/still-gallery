@@ -2,7 +2,7 @@
 /* Still: artist submissions (PHP).
    api.php?a=works   public list of approved works (read by the gallery)
    api.php?a=submit  artist form (POST)
-   api.php?a=login | logout | me | list | add | update | delete   review page (password protected) */
+   api.php?a=login | logout | me | list | add | update | delete | codes | code_add | code_set | code_delete   review page (password protected) */
 declare(strict_types=1);
 
 const MAX_AUDIO = 12 * 1024 * 1024;
@@ -83,6 +83,34 @@ function same_origin_only(): void {
     if (!$h || strcasecmp($h, $mine) !== 0) fail('Not allowed.', 403);
 }
 
+/* ---- access codes: each client gets a short code from the owner ---- */
+function codes_file(): string { global $DATA; return $DATA . '/codes.json'; }
+function codes_read(): array {
+    $f = codes_file();
+    $j = is_file($f) ? json_decode((string)file_get_contents($f), true) : null;
+    return is_array($j) && isset($j['codes']) && is_array($j['codes']) ? $j : ['codes' => []];
+}
+function codes_edit(callable $fn) {
+    $f = codes_file();
+    $fh = fopen($f . '.lock', 'c');
+    flock($fh, LOCK_EX);
+    $db = codes_read();
+    $res = $fn($db);
+    $tmp = $f . '.tmp';
+    file_put_contents($tmp, json_encode($db, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    rename($tmp, $f);
+    flock($fh, LOCK_UN);
+    fclose($fh);
+    return $res;
+}
+function norm_code(string $c): string { return strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $c) ?? ''); }
+function make_code(): string {
+    $abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; /* no 0/O/1/I/L to avoid mix-ups */
+    $out = '';
+    for ($i = 0; $i < 8; $i++) $out .= $abc[random_int(0, strlen($abc) - 1)];
+    return substr($out, 0, 4) . '-' . substr($out, 4);
+}
+
 /* ---- sniff real file types (never trust the file name) ---- */
 function sniff_image(string $b): ?string {
     if (strlen($b) < 12) return null;
@@ -144,8 +172,17 @@ if ($a === 'works') {
 
 if ($a === 'submit') {
     if ($method !== 'POST') fail('Use the form to send your work.', 405);
-    if (limited($DATA, 'sub:' . client_ip(), 8, 3600)) fail('Too many submissions from this connection. Please try again later.', 429);
     if (!empty($_POST['website'])) out(['ok' => true]); /* trap field: only bots fill it in */
+    $codeIn = norm_code(clean($_POST['code'] ?? '', 40));
+    if ($codeIn === '') fail('Please enter your access code.');
+    $found = null;
+    foreach (codes_read()['codes'] as $c) if (!empty($c['active']) && hash_equals(norm_code((string)$c['code']), $codeIn)) { $found = $c; break; }
+    if (!$found) {
+        if (limited($DATA, 'badcode:' . client_ip(), 6, 900)) fail('Too many wrong codes. Please wait a few minutes.', 429);
+        fail('That access code is not right. Check it, or contact us.');
+    }
+    /* people with a valid code can add a whole gallery's worth of pictures; this only stops floods */
+    if (limited($DATA, 'sub:' . client_ip(), 80, 3600)) fail('That is a lot of pictures at once. Please wait a little and try again.', 429);
     $img = $_FILES['image'] ?? null;
     $aud = $_FILES['audio'] ?? null;
     if (!$img || ($img['error'] ?? 4) === UPLOAD_ERR_NO_FILE) fail('Please add a picture of the work.');
@@ -176,9 +213,11 @@ if ($a === 'submit') {
     file_put_contents($UP . '/' . $imageName, $ib);
     $audioName = '';
     if ($aext) { $audioName = $sid . '-clip.' . $aext; file_put_contents($UP . '/' . $audioName, $ab); }
-    $rec = ['id' => $sid, 'status' => 'pending', 'slot' => null, 'created' => gmdate('c'), 'email' => $email, 'image' => $imageName, 'audio' => $audioName];
+    $rec = ['id' => $sid, 'status' => 'pending', 'slot' => null, 'created' => gmdate('c'), 'email' => $email, 'image' => $imageName, 'audio' => $audioName, 'code_id' => $found['id'], 'code_label' => (string)($found['label'] ?? '')];
     foreach ($FIELDS as $f) $rec[$f] = clean($_POST[$f] ?? '', $LIMITS[$f]);
     db_edit($DB, function (&$db) use ($rec) { array_unshift($db['submissions'], $rec); });
+    $cid = $found['id'];
+    codes_edit(function (&$d) use ($cid) { foreach ($d['codes'] as $i => $c) if ($c['id'] === $cid) $d['codes'][$i]['uses'] = (int)($c['uses'] ?? 0) + 1; });
     out(['ok' => true]);
 }
 
@@ -231,6 +270,39 @@ if ($a === 'update') {
     out($res);
 }
 
+if ($a === 'codes') { require_admin(); out(['codes' => codes_read()['codes']]); }
+if ($a === 'code_add') {
+    require_admin();
+    if ($method !== 'POST') fail('Bad request.', 405);
+    $label = clean(body()['label'] ?? '', 80);
+    if ($label === '') fail('Add a name for this code, for example the client or event.');
+    $rec = codes_edit(function (&$d) use ($label) {
+        $taken = array_map(fn($c) => norm_code((string)$c['code']), $d['codes']);
+        do { $code = make_code(); } while (in_array(norm_code($code), $taken, true));
+        $r = ['id' => bin2hex(random_bytes(6)), 'code' => $code, 'label' => $label, 'active' => true, 'created' => gmdate('c'), 'uses' => 0];
+        array_unshift($d['codes'], $r);
+        return $r;
+    });
+    out(['ok' => true, 'code' => $rec]);
+}
+if ($a === 'code_set') {
+    require_admin();
+    if ($method !== 'POST') fail('Bad request.', 405);
+    $id = (string)($_GET['id'] ?? ''); $b = body();
+    $res = codes_edit(function (&$d) use ($id, $b) {
+        foreach ($d['codes'] as $i => $c) if ($c['id'] === $id) { $d['codes'][$i]['active'] = !empty($b['active']); return $d['codes'][$i]; }
+        return null;
+    });
+    if (!$res) fail('Not found.', 404);
+    out(['ok' => true, 'code' => $res]);
+}
+if ($a === 'code_delete') {
+    require_admin();
+    if ($method !== 'POST') fail('Bad request.', 405);
+    $id = (string)($_GET['id'] ?? '');
+    codes_edit(function (&$d) use ($id) { $d['codes'] = array_values(array_filter($d['codes'], fn($c) => $c['id'] !== $id)); });
+    out(['ok' => true]);
+}
 if ($a === 'add') {
     /* the owner adds a work by hand: same checks on the files, no consent box or email needed */
     require_admin();

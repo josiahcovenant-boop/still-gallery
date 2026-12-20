@@ -37,6 +37,13 @@ button{font:inherit;color:var(--ink);cursor:pointer}
 .addbox input[type=file]{padding:8px}
 .addbox .chk{display:flex;gap:10px;align-items:center;margin-top:12px;color:var(--ink);font-size:14px}
 .addbox .chk input{width:auto}
+.codes .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
+.codes .row:first-of-type{border-top:0}
+.codes code{font:600 17px/1 var(--mono,ui-monospace,Menlo,monospace);letter-spacing:.12em;color:var(--gold)}
+.codes .off code{color:var(--muted);text-decoration:line-through}
+.codes .btns{display:flex;gap:6px;flex-wrap:wrap}.codes .btn{padding:6px 12px;font-size:13px}
+.codes .newc{display:flex;gap:8px;flex-wrap:wrap}.codes .newc input{flex:1 1 220px;width:auto}
+@media(max-width:560px){.codes .row{grid-template-columns:1fr}}
 .pillsel{width:auto;margin-left:auto;appearance:none;-webkit-appearance:none;background:#0b0c0e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23a29c90' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid var(--line);border-radius:999px;padding:9px 38px 9px 16px;color:var(--ink);cursor:pointer}
 .pillsel:hover,.pillsel:focus{border-color:var(--gold);outline:none}
 @media(max-width:560px){.sum{grid-template-columns:48px minmax(0,1fr) 20px}.sum .badge{display:none}}
@@ -69,7 +76,7 @@ textarea{min-height:80px;resize:vertical}
     <p class="msg" id="loginMsg" role="alert"></p>
   </div>
   <div id="app" hidden>
-    <div class="top"><h1>Submissions</h1><div><button class="btn gold" id="addBtn">+ Add artwork</button> <button class="btn" id="refresh">Refresh</button> <button class="btn" id="logout">Log out</button></div></div>
+    <div class="top"><h1>Submissions</h1><div><button class="btn" id="codesBtn">Access codes</button> <button class="btn gold" id="addBtn">+ Add artwork</button> <button class="btn" id="refresh">Refresh</button> <button class="btn" id="logout">Log out</button></div></div>
     <div id="addHost"></div>
     <div class="tabs" id="tabs"></div>
     <div id="list"></div>
@@ -89,7 +96,7 @@ async function boot(){
   try{await api('GET','api.php?a=me');await load();show(true)}catch(e){show(false)}
 }
 function show(on){$('app').hidden=!on;$('loginBox').hidden=on}
-$('addBtn').onclick=addPanel;$('loginBtn').onclick=login;$('pw').onkeydown=function(e){if(e.key==='Enter')login()};
+$('addBtn').onclick=addPanel;$('codesBtn').onclick=codesPanel;$('loginBtn').onclick=login;$('pw').onkeydown=function(e){if(e.key==='Enter')login()};
 async function login(){
   $('loginMsg').textContent='';
   try{await api('POST','api.php?a=login',{password:$('pw').value});$('pw').value='';await load();show(true)}catch(e){$('loginMsg').textContent=e.message}
@@ -110,9 +117,46 @@ function render(){
   if(!items.length){list.appendChild(el('p',{'class':'empty'},tab==='pending'?'Nothing new right now.':'Nothing here.'));return}
   items.forEach(function(s){list.appendChild(item(s,items.length===1))});
 }
+function copyText(txt,btn){
+  var done=function(){var o=btn.textContent;btn.textContent='Copied';setTimeout(function(){btn.textContent=o},1400)};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){window.prompt&&0;btn.textContent='Select and copy'})}else{btn.textContent='Select and copy'}
+}
+async function codesPanel(){
+  var host=$('addHost');
+  if(host.firstChild&&host.firstChild.classList.contains('codes')){host.textContent='';return}
+  host.textContent='';
+  var box=el('div',{'class':'addbox codes'});host.appendChild(box);
+  async function draw(){
+    var r=await api('GET','api.php?a=codes');box.textContent='';
+    box.appendChild(el('h2',null,'Access codes'));
+    box.appendChild(el('p',{'class':'meta'},'Give each client their own code. They need it, and their email, to fill out the form. Turn a code off any time to stop new entries.'));
+    var nf=el('form',{'class':'newc'}),li=el('input',{type:'text',placeholder:'Client or event name, for example "Rivera family"',maxlength:'80','aria-label':'Client or event name'}),nb=el('button',{'class':'btn gold',type:'submit'},'Create code');
+    nf.appendChild(li);nf.appendChild(nb);box.appendChild(nf);
+    var msg=el('p',{'class':'msg',role:'alert'});box.appendChild(msg);
+    nf.onsubmit=async function(e){e.preventDefault();msg.textContent='';if(!li.value.trim()){msg.textContent='Add a name for this code.';return}
+      try{await api('POST','api.php?a=code_add',{label:li.value});await draw()}catch(err){msg.textContent=err.message}};
+    if(!r.codes.length){box.appendChild(el('p',{'class':'empty'},'No codes yet.'));return}
+    var base=location.href.replace(/admin\.html.*$/,'index.html');
+    r.codes.forEach(function(c){
+      var row=el('div',{'class':'row'+(c.active?'':' off')}),l=el('div');
+      l.appendChild(el('code',null,c.code));
+      l.appendChild(el('p',{'class':'meta'},c.label+' · '+(c.uses||0)+' '+((c.uses||0)===1?'entry':'entries')+(c.active?'':' · turned off')));
+      var b=el('div',{'class':'btns'});
+      var cc=el('button',{'class':'btn',type:'button'},'Copy code');cc.onclick=function(){copyText(c.code,cc)};
+      var cl=el('button',{'class':'btn',type:'button'},'Copy form link');cl.onclick=function(){copyText(base+'?code='+encodeURIComponent(c.code),cl)};
+      var tg=el('button',{'class':'btn',type:'button'},c.active?'Turn off':'Turn on');tg.onclick=async function(){try{await api('POST','api.php?a=code_set&id='+encodeURIComponent(c.id),{active:!c.active});await draw()}catch(err){msg.textContent=err.message}};
+      var dl=el('button',{'class':'btn bad',type:'button'},'Delete'),armed=false;
+      dl.onclick=async function(){if(!armed){armed=true;dl.textContent='Tap again';setTimeout(function(){armed=false;dl.textContent='Delete'},3000);return}
+        try{await api('POST','api.php?a=code_delete&id='+encodeURIComponent(c.id),{});await draw()}catch(err){msg.textContent=err.message}};
+      [cc,cl,tg,dl].forEach(function(x){b.appendChild(x)});row.appendChild(l);row.appendChild(b);box.appendChild(row);
+    });
+  }
+  try{await draw()}catch(err){box.textContent=err.message}
+}
 function addPanel(){
   var host=$('addHost');
-  if(host.firstChild){host.textContent='';return}
+  if(host.firstChild&&!host.firstChild.classList.contains('codes')){host.textContent='';return}
+  host.textContent='';
   var box=el('form',{'class':'addbox',novalidate:''}),inputs={};
   box.appendChild(el('h2',null,'Add artwork'));
   box.appendChild(el('p',{'class':'meta'},'Add a picture yourself. No email or permission box needed.'));
@@ -174,7 +218,7 @@ function card(s){
   var c=el('div',{'class':'card'}),left=el('div'),right=el('div');
   var a=el('a',{href:'uploads/'+s.image,target:'_blank',rel:'noopener'});var im=el('img',{src:'uploads/'+s.image,alt:s.title||'Submitted work',loading:'lazy'});a.appendChild(im);left.appendChild(a);
   if(s.audio){var au=el('audio',{controls:'',preload:'none',src:'uploads/'+s.audio});left.appendChild(au)}else left.appendChild(el('p',{'class':'meta'},'No audio clip.'));
-  left.appendChild(el('p',{'class':'meta'},(s.email?'From '+s.email:'Added by you')+' · '+new Date(s.created).toLocaleDateString()));
+  left.appendChild(el('p',{'class':'meta'},(s.email?'From '+s.email:'Added by you')+(s.code_label?' · code: '+s.code_label:'')+' · '+new Date(s.created).toLocaleDateString()));
   var head=el('div');head.appendChild(el('span',{'class':'badge '+s.status},s.status==='approved'?'in the gallery':s.status==='pending'?'new':'declined'));right.appendChild(head);
   var inputs={};var g=el('div',{'class':'g2'});
   FIELD_LABELS.forEach(function(f){var w=el('div');w.appendChild(el('label',null,f[1]));var i=el('input',{type:'text',value:s[f[0]]||''});i.value=s[f[0]]||'';inputs[f[0]]=i;w.appendChild(i);g.appendChild(w)});

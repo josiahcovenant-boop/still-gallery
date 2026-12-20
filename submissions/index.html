@@ -61,6 +61,13 @@ audio{width:100%;margin-top:12px}
   <form id="f" novalidate>
   <div id="formBody">
     <section>
+      <h2>Your access code</h2>
+      <p class="hint" style="margin:0 0 6px">You received this code when you booked your gallery. If you do not have one, contact us.</p>
+      <label for="code">Access code</label>
+      <input id="code" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX">
+    </section>
+
+    <section>
       <h2>1. Your picture</h2>
       <p class="hint">A clear photo of the whole painting, straight on, in good light. JPG, PNG or WebP.</p>
       <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose a picture of your painting">
@@ -198,13 +205,14 @@ $('recBtn').onclick=async function(){
 };
 
 /* ----- send ----- */
+try{var qc=new URLSearchParams(location.search).get('code');if(qc)$('code').value=qc.slice(0,40)}catch(e){}
 $('f').addEventListener('submit',function(e){
   e.preventDefault();setErr('');
   if(rec&&rec.state==='recording'){setErr('Press Stop on your recording first.');return}
-  var need=[[!image,'Please add a picture of your painting.'],[!$('title').value.trim(),'Please add a title.'],[!$('artist').value.trim(),'Please add your name.'],[!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('email').value.trim()),'Please add your email so we can reach you.'],[!$('permission').checked,'Please tick the box to confirm this is your work to share.']];
+  var need=[[!$('code').value.trim(),'Please enter your access code.'],[!image,'Please add a picture of your painting.'],[!$('title').value.trim(),'Please add a title.'],[!$('artist').value.trim(),'Please add your name.'],[!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('email').value.trim()),'Please add your email so we can reach you.'],[!$('permission').checked,'Please tick the box to confirm this is your work to share.']];
   for(var i=0;i<need.length;i++)if(need[i][0]){setErr(need[i][1]);return}
   var fd=new FormData();
-  ['title','year','size','medium','note','price','quote','artist','email','born','bio','website'].forEach(function(k){fd.append(k,$(k).value)});
+  ['code','title','year','size','medium','note','price','quote','artist','email','born','bio','website'].forEach(function(k){fd.append(k,$(k).value)});
   fd.append('permission','yes');fd.append('image',image,image.name||'work.jpg');
   if(audio)fd.append('audio',audio,audio._name||'clip.webm');
   var x=new XMLHttpRequest();x.open('POST','api.php?a=submit');
