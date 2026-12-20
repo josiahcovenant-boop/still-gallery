@@ -1121,7 +1121,7 @@ async function loadRemoteWorks(){
   if(!WORKS_API)return;
   try{
     var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},10000);
-    var r=await fetch(WORKS_API+'/api.php?a=works',{signal:ctl.signal});clearTimeout(to);
+    var r=await fetch(WORKS_API+'/api.php?a=works&_='+Date.now(),{signal:ctl.signal,cache:'no-store'});clearTimeout(to);
     if(!r.ok)return;var data=await r.json();
     for(var i=0;i<(data.works||[]).length;i++){
       var w=data.works[i];
