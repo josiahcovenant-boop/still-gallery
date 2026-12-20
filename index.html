@@ -534,7 +534,7 @@ function hang(a,src,isPlaceholder){
   var pose=wallPose(slot),g=new THREE.Group();g.position.copy(pose.p);g.position.y=slot.cy;g.rotation.y=pose.ry;
   var fr=buildFrame(w,h,a.style);g.add(fr.group);
   a.tex=toTexture(src);
-  var pm=std({map:a.tex,bumpMap:a.tex,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6,bumpScale:.1,roughness:.55,metalness:0,envMapIntensity:.25,emissive:0xffffff,emissiveMap:a.tex,emissiveIntensity:slot.alc?.4:(slot.g?.3:.07)});
+  var pm=isPlaceholder?std({map:a.tex,bumpMap:a.tex,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6,bumpScale:.1,roughness:.55,metalness:0,envMapIntensity:.25,emissive:0xffffff,emissiveMap:a.tex,emissiveIntensity:slot.alc?.4:(slot.g?.3:.07)}):new THREE.MeshBasicMaterial({map:a.tex,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6});
   if(a.idx===DOOR_IDX)pm.side=THREE.DoubleSide;
   var mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),pm);mesh.position.z=.032;mesh.userData.idx=a.idx;g.add(mesh);paintMeshes.push(mesh);
   var sh2=new THREE.Mesh(new THREE.PlaneGeometry(w+fr.fw*2+.7,h+fr.fw*2+.7),new THREE.MeshBasicMaterial({map:shadowMap,transparent:true,opacity:.6,depthWrite:false}));sh2.position.set(0,-.05,.004);g.add(sh2);
@@ -1104,11 +1104,11 @@ async function applyRemoteWork(w){
   if(slot>=100){
     var art=exhibitArt[slot];if(!art||!art.mesh)return;
     var tw=1024,th=Math.round(tw*1.12/1.45),c=mkCanvas(tw,th),g=c.getContext('2d');
-    var k=Math.max(tw/img.naturalWidth,th/img.naturalHeight),dw=img.naturalWidth*k,dh=img.naturalHeight*k;
+    g.fillStyle='#17130f';g.fillRect(0,0,tw,th);var k=Math.min(tw/img.naturalWidth,th/img.naturalHeight),dw=img.naturalWidth*k,dh=img.naturalHeight*k;
     g.drawImage(img,(tw-dw)/2,(th-dh)/2,dw,dh);
     var tex=sRGB(new THREE.CanvasTexture(c));
     if(art.mesh.material.map)art.mesh.material.map.dispose();
-    art.mesh.material.map=tex;art.mesh.material.needsUpdate=true;
+    art.mesh.material.dispose();art.mesh.material=new THREE.MeshBasicMaterial({map:tex,toneMapped:false});
     art.text=remoteText(art.text,w);art.src=img;art.isPlaceholder=false;art.thumb=thumbOf(img);refreshListItem(art);
     if(art.placardTex){art.placardTex.dispose();art.placardTex=placardTex(art.text,slot);art.placard.material.map=art.placardTex;art.placard.material.needsUpdate=true}
   }else{
