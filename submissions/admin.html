@@ -32,6 +32,11 @@ button{font:inherit;color:var(--ink);cursor:pointer}
 .chev{width:10px;height:10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s;justify-self:center;margin-top:-4px}
 .item.open .chev{transform:rotate(-135deg);margin-top:4px}
 .item .card{border:0;border-top:1px solid var(--line);border-radius:0;margin:0;background:transparent}
+.addbox{background:var(--panel);border:1px solid rgba(210,173,102,.45);border-radius:14px;padding:16px;margin:0 0 18px}
+.addbox h2{font:italic 400 28px/1 var(--display);margin:0 0 6px}
+.addbox input[type=file]{padding:8px}
+.addbox .chk{display:flex;gap:10px;align-items:center;margin-top:12px;color:var(--ink);font-size:14px}
+.addbox .chk input{width:auto}
 .pillsel{width:auto;margin-left:auto;appearance:none;-webkit-appearance:none;background:#0b0c0e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23a29c90' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid var(--line);border-radius:999px;padding:9px 38px 9px 16px;color:var(--ink);cursor:pointer}
 .pillsel:hover,.pillsel:focus{border-color:var(--gold);outline:none}
 @media(max-width:560px){.sum{grid-template-columns:48px minmax(0,1fr) 20px}.sum .badge{display:none}}
@@ -64,7 +69,8 @@ textarea{min-height:80px;resize:vertical}
     <p class="msg" id="loginMsg" role="alert"></p>
   </div>
   <div id="app" hidden>
-    <div class="top"><h1>Submissions</h1><div><button class="btn" id="refresh">Refresh</button> <button class="btn" id="logout">Log out</button></div></div>
+    <div class="top"><h1>Submissions</h1><div><button class="btn gold" id="addBtn">+ Add artwork</button> <button class="btn" id="refresh">Refresh</button> <button class="btn" id="logout">Log out</button></div></div>
+    <div id="addHost"></div>
     <div class="tabs" id="tabs"></div>
     <div id="list"></div>
   </div>
@@ -83,7 +89,7 @@ async function boot(){
   try{await api('GET','api.php?a=me');await load();show(true)}catch(e){show(false)}
 }
 function show(on){$('app').hidden=!on;$('loginBox').hidden=on}
-$('loginBtn').onclick=login;$('pw').onkeydown=function(e){if(e.key==='Enter')login()};
+$('addBtn').onclick=addPanel;$('loginBtn').onclick=login;$('pw').onkeydown=function(e){if(e.key==='Enter')login()};
 async function login(){
   $('loginMsg').textContent='';
   try{await api('POST','api.php?a=login',{password:$('pw').value});$('pw').value='';await load();show(true)}catch(e){$('loginMsg').textContent=e.message}
@@ -103,6 +109,43 @@ function render(){
     vs.onchange=function(){viewMode=vs.value;if(viewMode==='expand')items.forEach(function(s){openIds[s.id]=true});else openIds={};render()};t.appendChild(vs)}
   if(!items.length){list.appendChild(el('p',{'class':'empty'},tab==='pending'?'Nothing new right now.':'Nothing here.'));return}
   items.forEach(function(s){list.appendChild(item(s,items.length===1))});
+}
+function addPanel(){
+  var host=$('addHost');
+  if(host.firstChild){host.textContent='';return}
+  var box=el('form',{'class':'addbox',novalidate:''}),inputs={};
+  box.appendChild(el('h2',null,'Add artwork'));
+  box.appendChild(el('p',{'class':'meta'},'Add a picture yourself. No email or permission box needed.'));
+  box.appendChild(el('label',null,'Picture (JPG, PNG, WebP or GIF, up to 15 MB)'));
+  var img=el('input',{type:'file',accept:'image/*'});box.appendChild(img);
+  box.appendChild(el('label',null,'Voice clip or audio (optional, up to 12 MB)'));
+  var aud=el('input',{type:'file',accept:'audio/*'});box.appendChild(aud);
+  var g=el('div',{'class':'g2'});
+  FIELD_LABELS.forEach(function(f){var w=el('div');w.appendChild(el('label',null,f[1]+(f[0]==='title'||f[0]==='artist'?' *':'')));var i=el('input',{type:'text'});inputs[f[0]]=i;w.appendChild(i);g.appendChild(w)});
+  box.appendChild(g);
+  [['note','About the painting'],['bio','About the artist']].forEach(function(f){box.appendChild(el('label',null,f[1]));var t=el('textarea');inputs[f[0]]=t;box.appendChild(t)});
+  box.appendChild(el('label',null,'Where it hangs'));var sel=slotSelect({});box.appendChild(sel);
+  var lab=el('label',{'class':'chk'}),hang=el('input',{type:'checkbox'});hang.checked=true;lab.appendChild(hang);lab.appendChild(document.createTextNode('Hang it now (replaces the sample painting in that spot)'));box.appendChild(lab);
+  var acts=el('div',{'class':'acts'}),go=el('button',{'class':'btn gold',type:'submit'},'Add to gallery'),cx=el('button',{'class':'btn',type:'button'},'Cancel');
+  cx.onclick=function(){host.textContent=''};acts.appendChild(go);acts.appendChild(cx);box.appendChild(acts);
+  var msg=el('p',{'class':'msg',role:'alert'});box.appendChild(msg);
+  box.onsubmit=async function(e){
+    e.preventDefault();msg.textContent='';
+    if(!img.files[0]){msg.textContent='Please choose a picture.';return}
+    if(!inputs.title.value.trim()){msg.textContent='Please add a title.';return}
+    if(!inputs.artist.value.trim()){msg.textContent='Please add the artist name.';return}
+    if(hang.checked&&sel.value===''){msg.textContent='Pick which painting this replaces, or untick "Hang it now".';return}
+    var fd=new FormData();fd.append('image',img.files[0]);if(aud.files[0])fd.append('audio',aud.files[0]);
+    Object.keys(inputs).forEach(function(k){fd.append(k,inputs[k].value)});
+    fd.append('slot',sel.value);fd.append('hang',hang.checked?'yes':'no');
+    go.disabled=true;msg.textContent='Uploading…';
+    try{
+      var r=await fetch('api.php?a=add',{method:'POST',body:fd,credentials:'same-origin'});var j=await r.json().catch(function(){return{}});
+      if(!r.ok)throw new Error(j.error||'Something went wrong');
+      host.textContent='';tab=hang.checked?'approved':'pending';await load();
+    }catch(err){msg.textContent=err.message;go.disabled=false}
+  };
+  host.appendChild(box);box.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function slotSelect(s){
   var sel=el('select',{'aria-label':'Which painting this replaces'});
@@ -131,7 +174,7 @@ function card(s){
   var c=el('div',{'class':'card'}),left=el('div'),right=el('div');
   var a=el('a',{href:'uploads/'+s.image,target:'_blank',rel:'noopener'});var im=el('img',{src:'uploads/'+s.image,alt:s.title||'Submitted work',loading:'lazy'});a.appendChild(im);left.appendChild(a);
   if(s.audio){var au=el('audio',{controls:'',preload:'none',src:'uploads/'+s.audio});left.appendChild(au)}else left.appendChild(el('p',{'class':'meta'},'No audio clip.'));
-  left.appendChild(el('p',{'class':'meta'},'From '+s.email+' · '+new Date(s.created).toLocaleDateString()));
+  left.appendChild(el('p',{'class':'meta'},(s.email?'From '+s.email:'Added by you')+' · '+new Date(s.created).toLocaleDateString()));
   var head=el('div');head.appendChild(el('span',{'class':'badge '+s.status},s.status==='approved'?'in the gallery':s.status==='pending'?'new':'declined'));right.appendChild(head);
   var inputs={};var g=el('div',{'class':'g2'});
   FIELD_LABELS.forEach(function(f){var w=el('div');w.appendChild(el('label',null,f[1]));var i=el('input',{type:'text',value:s[f[0]]||''});i.value=s[f[0]]||'';inputs[f[0]]=i;w.appendChild(i);g.appendChild(w)});

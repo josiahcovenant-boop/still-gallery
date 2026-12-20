@@ -2,7 +2,7 @@
 /* Still: artist submissions (PHP).
    api.php?a=works   public list of approved works (read by the gallery)
    api.php?a=submit  artist form (POST)
-   api.php?a=login | logout | me | list | update | delete   review page (password protected) */
+   api.php?a=login | logout | me | list | add | update | delete   review page (password protected) */
 declare(strict_types=1);
 
 const MAX_AUDIO = 12 * 1024 * 1024;
@@ -208,6 +208,53 @@ if ($a === 'update') {
     });
     if (isset($res['error'])) fail($res['error'], $res['code']);
     out($res);
+}
+
+if ($a === 'add') {
+    /* the owner adds a work by hand: same checks on the files, no consent box or email needed */
+    require_admin();
+    if ($method !== 'POST') fail('Bad request.', 405);
+    $img = $_FILES['image'] ?? null;
+    $aud = $_FILES['audio'] ?? null;
+    if (!$img || ($img['error'] ?? 4) === UPLOAD_ERR_NO_FILE) fail('Please add a picture of the work.');
+    foreach ([$img, $aud] as $f) {
+        if ($f && in_array($f['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) fail('That file is too large. Pictures can be up to 15 MB and audio up to 12 MB.');
+    }
+    if ($img['error'] !== UPLOAD_ERR_OK) fail('The picture did not upload. Please try again.');
+    $title = clean($_POST['title'] ?? '', 120);
+    $artist = clean($_POST['artist'] ?? '', 120);
+    if ($title === '') fail('Please add a title.');
+    if ($artist === '') fail('Please add the artist name.');
+    if ($img['size'] > MAX_IMAGE) fail('That picture is too large. Pictures can be up to 15 MB.');
+    $ib = (string)file_get_contents($img['tmp_name']);
+    $iext = sniff_image($ib);
+    if (!$iext || @getimagesizefromstring($ib) === false) fail('The picture must be a JPG, PNG, WebP or GIF file.');
+    $aext = null; $ab = '';
+    if ($aud && $aud['error'] === UPLOAD_ERR_OK && $aud['size'] > 0) {
+        if ($aud['size'] > MAX_AUDIO) fail('The audio clip is too large (12 MB at most).');
+        $ab = (string)file_get_contents($aud['tmp_name']);
+        $aext = sniff_audio($ab);
+        if (!$aext) fail('The audio must be an MP3, M4A, WAV, OGG or WebM file.');
+    }
+    $slotRaw = (string)($_POST['slot'] ?? '');
+    $slot = ($slotRaw !== '' && ctype_digit($slotRaw)) ? (int)$slotRaw : null;
+    $hang = ($_POST['hang'] ?? '') === 'yes';
+    if ($hang && $slot === null) fail('Pick which painting this replaces, or untick "Hang it now".');
+    $email = clean($_POST['email'] ?? '', 200);
+    $sid = bin2hex(random_bytes(9));
+    $imageName = $sid . '-img.' . $iext;
+    file_put_contents($UP . '/' . $imageName, $ib);
+    $audioName = '';
+    if ($aext) { $audioName = $sid . '-clip.' . $aext; file_put_contents($UP . '/' . $audioName, $ab); }
+    $rec = ['id' => $sid, 'status' => $hang ? 'approved' : 'pending', 'slot' => $slot, 'created' => gmdate('c'), 'email' => $email, 'image' => $imageName, 'audio' => $audioName, 'added_by_owner' => true];
+    foreach ($FIELDS as $f) $rec[$f] = clean($_POST[$f] ?? '', $LIMITS[$f]);
+    db_edit($DB, function (&$db) use ($rec) {
+        if ($rec['status'] === 'approved') {
+            foreach ($db['submissions'] as $i => $o) if (($o['status'] ?? '') === 'approved' && ($o['slot'] ?? null) === $rec['slot']) $db['submissions'][$i]['status'] = 'pending';
+        }
+        array_unshift($db['submissions'], $rec);
+    });
+    out(['ok' => true, 'submission' => $rec]);
 }
 
 if ($a === 'delete') {
