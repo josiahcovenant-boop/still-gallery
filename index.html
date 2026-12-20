@@ -627,7 +627,7 @@ function fillDetail(i){
 function openDetail(i){detailIdx=i;fillDetail(i);syncClip(i);closeWorks();$('#detail').hidden=false;$('#detail').querySelector('.d-txt').scrollTop=0;$('#dClose').focus({preventScroll:true})}
 function closeDetail(){stopClip();detailIdx=-1;$('#detail').hidden=true;canvasEl.focus({preventScroll:true})}
 function syncClip(i){stopClip();var u=(artworks[i]||exhibitArt[i]).text.clip;$('#clipBox').hidden=!u;$('#clipPlay').textContent='▶ Play clip'}
-var MUSIC=['music/late-lounge.mp3','music/late-blues-loop-a.mp3','music/late-blues-loop-b.mp3']; /* your tracks, in order. The list loops. */
+var MUSIC=['music/late-lounge (1).mp3','music/late-blues-loop-a (1).mp3','music/late-blues-loop-b (1).mp3']; /* your tracks, in order. The list loops. */
 var music=new Audio(),mi=0,musicWanted=false,clipAudio=new Audio(),clipResume=false;
 music.preload='auto';clipAudio.preload='none';music.volume=.55;
 music.addEventListener('ended',function(){mi=(mi+1)%MUSIC.length;music.src=MUSIC[mi];music.play().catch(function(){})});
