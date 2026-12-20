@@ -742,7 +742,7 @@ function tick(now){
   }
   if(afterWing>=0&&wingDoorOpen&&wingDoorTime>=1.6){var wk=afterWing;afterWing=-1;focusOn(wk)}
   if(doorAnim){doorAnim.t+=dt;var dk=ease(clamp(doorAnim.t/1.8,0,1));doorPivot.rotation.y=doorAnim.from+(doorAnim.to-doorAnim.from)*dk;moving=true;dirty=true;if(doorAnim.t>=1.8){var da=doorAnim;doorAnim=null;if(da.walk)startDoorWalk(da.walk)}}
-  if(inHidden&&!walkAnim&&!doorAnim&&!intro&&!tween&&P.x<6){returnToMain()}
+  if(inHidden&&!walkAnim&&!doorAnim&&!intro&&!tween&&P.x<6&&!inWing(P.x,P.z)){returnToMain()}
   if(walkAnim){walkAnim.t+=dt;var u=clamp(walkAnim.t/walkAnim.dur,0,1);
     if(u<.4){var wk=ease(u/.4);P.x=walkAnim.sx+(5-walkAnim.sx)*wk;P.z=walkAnim.sz+(.5-walkAnim.sz)*wk}
     else{var wk2=ease((u-.4)/.6);P.x=5+(walkAnim.tx-5)*wk2;P.z=.5}
@@ -1040,7 +1040,7 @@ function buildWing(plaster,ceiling){
     ['Gallery B','People & Movements',-8.1],['Feature Gallery','Rotating Exhibits',0],['Gallery C','Culture & Impact',8.1]
   ].forEach(function(room,i){
     if(i!==2)sign(room[0],room[1],room[2],-9.86,-Math.PI/2);
-    if(i===0){exhibit(28,room[2]-1.05,-9.84,-Math.PI/2);exhibit(29,room[2]+1.05,-9.84,-Math.PI/2);exhibit(30,-11.84,-7.3,Math.PI)}
+    if(i===0){exhibit(28,room[2]-1.05,-9.84,-Math.PI/2);exhibit(29,room[2]+1.05,-9.84,-Math.PI/2);exhibit(30,-11.84,-7.3,0)}
     else [-2.1,0,2.1].forEach(function(offset,j){exhibit(28+i*3+j,room[2]+offset,-9.84,-Math.PI/2)});
     if(i!==1)bench(room[2],-6.1,2.1);
   });
@@ -1049,7 +1049,7 @@ function buildWing(plaster,ceiling){
   [['Gallery A','Themes & Origins',-9.2],['Gallery D','Legacy & Future',9.2]].forEach(function(room,i){
     var wc=i?10:-10;
     sign(room[0],room[1],wc,-4.06,-Math.PI/2);
-    exhibit(i?40:38,i?11.84:-11.84,.3,i?0:Math.PI);
+    exhibit(i?40:38,i?11.84:-11.84,.3,i?Math.PI:0);
     exhibit(i?41:37,wc,-4.04,-Math.PI/2);
     bench(room[2],2.15,2.1);
   });
@@ -1063,7 +1063,7 @@ function buildWing(plaster,ceiling){
       for(var book=0;book<7;book++)block(u-.54+book*.18,9.08,.13,.25+(book%3)*.044,.23,.49+row*.48,book%2?brass:plinth);
     }
   });
-  [-1.65,0,1.65].forEach(function(offset,j){exhibit(43+j,8.8+offset,9.84,Math.PI/2)});
+  exhibit(43,7.975,9.84,Math.PI/2);exhibit(44,10.075,9.84,Math.PI/2);exhibit(45,11.84,8,Math.PI);
   bench(8.8,7.3,2.3);bench(0,4.15,2.55);
   block(0,7.4,2.9,1,.86,.5,walnut,true);
   block(0,7.4,3,.08,.98,1.04,plinth);
