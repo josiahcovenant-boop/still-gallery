@@ -32,7 +32,8 @@ button{font:inherit;color:var(--ink);cursor:pointer}
 .chev{width:10px;height:10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s;justify-self:center;margin-top:-4px}
 .item.open .chev{transform:rotate(-135deg);margin-top:4px}
 .item .card{border:0;border-top:1px solid var(--line);border-radius:0;margin:0;background:transparent}
-.bulk{display:flex;gap:8px;margin:0 0 12px}
+.pillsel{width:auto;margin-left:auto;appearance:none;-webkit-appearance:none;background:#0b0c0e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23a29c90' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid var(--line);border-radius:999px;padding:9px 38px 9px 16px;color:var(--ink);cursor:pointer}
+.pillsel:hover,.pillsel:focus{border-color:var(--gold);outline:none}
 @media(max-width:560px){.sum{grid-template-columns:48px minmax(0,1fr) 20px}.sum .badge{display:none}}
 .card{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:20px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 16px}
 @media(max-width:700px){.card{grid-template-columns:1fr}}
@@ -97,9 +98,10 @@ function render(){
     var n=x[0]==='all'?subs.length:c[x[0]],b=el('button',{'class':'btn'+(tab===x[0]?' on':'')},x[1]+' ('+n+')');b.onclick=function(){tab=x[0];render()};t.appendChild(b)});
   var list=$('list');list.textContent='';
   var items=subs.filter(function(s){return tab==='all'||s.status===tab});
+  if(items.length>1){var vs=el('select',{'class':'pillsel','aria-label':'Expand or collapse all'});
+    [['','Expand / collapse'],['expand','Expand all'],['collapse','Collapse all']].forEach(function(o){vs.appendChild(el('option',{value:o[0]},o[1]))});
+    vs.onchange=function(){if(vs.value==='expand')items.forEach(function(s){openIds[s.id]=true});else if(vs.value==='collapse')openIds={};render()};t.appendChild(vs)}
   if(!items.length){list.appendChild(el('p',{'class':'empty'},tab==='pending'?'Nothing new right now.':'Nothing here.'));return}
-  if(items.length>1){var bk=el('div',{'class':'bulk'}),ea=el('button',{'class':'btn'},'Expand all'),ca=el('button',{'class':'btn'},'Collapse all');
-    ea.onclick=function(){items.forEach(function(s){openIds[s.id]=true});render()};ca.onclick=function(){openIds={};render()};bk.appendChild(ea);bk.appendChild(ca);list.appendChild(bk)}
   items.forEach(function(s){list.appendChild(item(s,items.length===1))});
 }
 function slotSelect(s){
