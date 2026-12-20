@@ -1040,14 +1040,17 @@ function buildWing(plaster,ceiling){
     ['Gallery B','People & Movements',-8.1],['Feature Gallery','Rotating Exhibits',0],['Gallery C','Culture & Impact',8.1]
   ].forEach(function(room,i){
     if(i!==2)sign(room[0],room[1],room[2],-9.86,-Math.PI/2);
-    [-2.1,0,2.1].forEach(function(offset,j){exhibit(28+i*3+j,room[2]+offset,-9.84,-Math.PI/2)});
+    if(i===0){exhibit(28,room[2]-1.05,-9.84,-Math.PI/2);exhibit(29,room[2]+1.05,-9.84,-Math.PI/2);exhibit(30,-11.84,-7.3,Math.PI)}
+    else [-2.1,0,2.1].forEach(function(offset,j){exhibit(28+i*3+j,room[2]+offset,-9.84,-Math.PI/2)});
     if(i!==1)bench(room[2],-6.1,2.1);
   });
   sign('Gallery C','Culture & Impact',4.15,-7.4,0);
   exhibit(46,4.16,-7.4,0);
   [['Gallery A','Themes & Origins',-9.2],['Gallery D','Legacy & Future',9.2]].forEach(function(room,i){
-    sign(room[0],room[1],room[2],-4.06,-Math.PI/2);
-    [-1.05,1.05].forEach(function(offset,j){exhibit(37+i*3+j,room[2]+offset,-4.04,-Math.PI/2)});
+    var wc=i?10:-10;
+    sign(room[0],room[1],wc,-4.06,-Math.PI/2);
+    exhibit(i?40:38,i?11.84:-11.84,.3,i?0:Math.PI);
+    exhibit(i?41:37,wc,-4.04,-Math.PI/2);
     bench(room[2],2.15,2.1);
   });
   sign('Library & Archive','',-8.8,9.86,Math.PI/2);
