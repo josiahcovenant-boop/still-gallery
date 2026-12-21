@@ -2,7 +2,7 @@
 /* Still: artist submissions (PHP).
    api.php?a=works   public list of approved works (read by the gallery)
    api.php?a=submit  artist form (POST)
-   api.php?a=login | logout | me | list | add | update | delete | codes | code_add | code_set | code_delete   review page (password protected) */
+   api.php?a=login | logout | me | list | add | update | delete | codes | code_add | code_set | code_delete | inquiries | inquiry_set | inquiry_delete  (public: works, submit, inquire)   review page (password protected) */
 declare(strict_types=1);
 
 const MAX_AUDIO = 12 * 1024 * 1024;
@@ -109,6 +109,28 @@ function make_code(): string {
     $out = '';
     for ($i = 0; $i < 8; $i++) $out .= $abc[random_int(0, strlen($abc) - 1)];
     return substr($out, 0, 4) . '-' . substr($out, 4);
+}
+
+/* ---- inquiries from the website's "Create a Gallery" form ---- */
+function list_read(string $name): array {
+    global $DATA;
+    $f = $DATA . '/' . $name . '.json';
+    $j = is_file($f) ? json_decode((string)file_get_contents($f), true) : null;
+    return is_array($j) && isset($j['items']) && is_array($j['items']) ? $j : ['items' => []];
+}
+function list_edit(string $name, callable $fn) {
+    global $DATA;
+    $f = $DATA . '/' . $name . '.json';
+    $fh = fopen($f . '.lock', 'c');
+    flock($fh, LOCK_EX);
+    $db = list_read($name);
+    $res = $fn($db);
+    $tmp = $f . '.tmp';
+    file_put_contents($tmp, json_encode($db, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    rename($tmp, $f);
+    flock($fh, LOCK_UN);
+    fclose($fh);
+    return $res;
 }
 
 /* ---- sniff real file types (never trust the file name) ---- */
@@ -270,6 +292,40 @@ if ($a === 'update') {
     out($res);
 }
 
+if ($a === 'inquire') {
+    if ($method !== 'POST') fail('Use the form on the website.', 405);
+    $b = body();
+    if (!empty($b['website'])) out(['ok' => true]); /* trap field for bots */
+    if (limited($DATA, 'inq:' . client_ip(), 5, 3600)) fail('Thank you. We already have your messages and will be in touch.', 429);
+    $name = clean($b['name'] ?? '', 120);
+    $email = clean($b['email'] ?? '', 200);
+    $kind = clean($b['kind'] ?? '', 60);
+    $msg = clean($b['message'] ?? '', 3000);
+    if ($name === '') fail('Please add your name.');
+    if (!preg_match('/^[^@\s]+@[^@\s]+\.[^@\s]+$/', $email)) fail('Please add an email so we can reach you.');
+    $rec = ['id' => bin2hex(random_bytes(6)), 'created' => gmdate('c'), 'name' => $name, 'email' => $email, 'kind' => $kind, 'message' => $msg, 'handled' => false];
+    list_edit('inquiries', function (&$d) use ($rec) { array_unshift($d['items'], $rec); });
+    out(['ok' => true]);
+}
+if ($a === 'inquiries') { require_admin(); out(['inquiries' => list_read('inquiries')['items']]); }
+if ($a === 'inquiry_set') {
+    require_admin();
+    if ($method !== 'POST') fail('Bad request.', 405);
+    $id = (string)($_GET['id'] ?? ''); $b = body();
+    $res = list_edit('inquiries', function (&$d) use ($id, $b) {
+        foreach ($d['items'] as $i => $c) if ($c['id'] === $id) { $d['items'][$i]['handled'] = !empty($b['handled']); return $d['items'][$i]; }
+        return null;
+    });
+    if (!$res) fail('Not found.', 404);
+    out(['ok' => true]);
+}
+if ($a === 'inquiry_delete') {
+    require_admin();
+    if ($method !== 'POST') fail('Bad request.', 405);
+    $id = (string)($_GET['id'] ?? '');
+    list_edit('inquiries', function (&$d) use ($id) { $d['items'] = array_values(array_filter($d['items'], fn($c) => $c['id'] !== $id)); });
+    out(['ok' => true]);
+}
 if ($a === 'codes') { require_admin(); out(['codes' => codes_read()['codes']]); }
 if ($a === 'code_add') {
     require_admin();

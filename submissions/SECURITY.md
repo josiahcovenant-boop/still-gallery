@@ -10,6 +10,8 @@
 - Access codes: the artist form needs a code the owner creates per client (admin page, "Access codes"). Codes can be turned off or deleted at any time.
 - Emails are never in the public feed. Nothing is public until approved.
 
+- The website inquiry form (`api.php?a=inquire`) is public, so it has a hidden trap field for bots and a limit of 5 messages per hour per visitor. Messages are only readable on the password-protected review page.
+
 ## Do these in your accounts (the code cannot do them)
 1. Two-factor login on GitHub, Hostinger and your email. Keep Codex's access to the one repo and rotate its token if it was ever pasted anywhere.
 2. A long unique admin password in `config.php`. Never commit `config.php`.
